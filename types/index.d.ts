@@ -1,10 +1,17 @@
-export type RarityId = 'commun' | 'rare' | 'super-rare' | 'epique' | 'legendaire' | 'mythique'
+export type RarityId = 'common' | 'rare' | 'super-rare' | 'epic' | 'legendary' | 'mythic'
 
-/** One draw: the verb, its rarity, and when the turn started ($.clock.now ms). */
-export type Roll = { verb: string; rarity: RarityId; startedAt: number }
+/**
+ * One draw: its rarity, its exclusive verb (null: Claude Code's own verb for
+ * the turn), and when the turn started ($.clock.now ms).
+ */
+export type Roll = { verb: string | null; rarity: RarityId; startedAt: number }
 
 declare module 'claude-code' {
   interface PluginState {
-    'spinner-gacha': { roll: Shaped<Roll | null> }
+    'spinner-gacha': {
+      roll: Shaped<Roll | null>
+      /** Whether the gacha runs in this session (null: not chosen yet, the install option decides). */
+      isOn: boolean | null
+    }
   }
 }

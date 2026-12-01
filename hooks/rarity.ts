@@ -13,22 +13,23 @@ export type Rarity = {
   animation: Animation
   /** The glyph frames turning in front of the verb. */
   glyphs: string[]
+  /**
+   * Verbs exclusive to this rarity. Empty: the rarity keeps Claude Code's own
+   * verb for the turn (the original list), only dressed in its color.
+   */
   verbs: string[]
 }
 
 export const RARITIES: Rarity[] = [
   {
-    id: 'commun',
-    label: 'Commun',
+    id: 'common',
+    label: 'Common',
     weight: 55,
     color: '#A8A8A8',
     glow: '#D0D0D0',
     animation: 'none',
     glyphs: ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢'],
-    verbs: [
-      'Réfléchir', 'Calculer', 'Cogiter', 'Mijoter', 'Bricoler', 'Ruminer',
-      'Chercher', 'Peaufiner', 'Trifouiller', 'Gamberger', 'Mouliner', 'Potasser',
-    ],
+    verbs: [],
   },
   {
     id: 'rare',
@@ -38,61 +39,55 @@ export const RARITIES: Rarity[] = [
     glow: '#A8CCFF',
     animation: 'pulse',
     glyphs: ['◐', '◓', '◑', '◒'],
-    verbs: [
-      'Turbiner', 'Phosphorer', 'Concocter', 'Échafauder', 'Mitonner',
-      'Bidouiller', 'Orchestrer', 'Fignoler', 'Débroussailler',
-    ],
+    verbs: [],
   },
   {
     id: 'super-rare',
-    label: 'Super rare',
+    label: 'Super Rare',
     weight: 12,
     color: '#A259FF',
     glow: '#E2CCFF',
     animation: 'wave',
     glyphs: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
-    verbs: [
-      'Alchimiser', 'Tricoter du code', 'Distiller', 'Ciseler',
-      'Sculpter des octets', 'Infuser des idées', 'Polir les pixels',
-    ],
+    verbs: [],
   },
   {
-    id: 'epique',
-    label: 'Épique',
+    id: 'epic',
+    label: 'Epic',
     weight: 5,
     color: '#FF4FA3',
     glow: '#FFC2E0',
     animation: 'sparkle',
     glyphs: ['◇', '◈', '◆', '◈'],
     verbs: [
-      'Invoquer les octets', 'Forger des runes', 'Dompter le compilateur',
-      "Plier l'espace-temps", 'Déchaîner la tempête',
+      'Thunderclapping', 'Stormbrewing', 'Hexcrafting', 'Wizardizing', 'Comet-surfing',
+      'Moonbaking', 'Spellslinging', 'Starforging', 'Dragon-herding', 'Glitterbombing',
     ],
   },
   {
-    id: 'legendaire',
-    label: 'Légendaire',
+    id: 'legendary',
+    label: 'Legendary',
     weight: 2.5,
     color: '#FFB800',
     glow: '#FFF3B0',
     animation: 'gold',
     glyphs: ['☆', '✧', '★', '✦', '★', '✧'],
     verbs: [
-      'Réveiller le dragon', "Consulter l'Oracle", 'Chevaucher la comète',
-      'Forger la lame ancestrale', 'Graver les tables de la loi',
+      'Phoenixing', 'Kraken-taming', 'Lightning-bottling', 'Myth-making', 'Starweaving',
+      'Mountain-moving', 'Sun-flambéing', 'Gold-spinning',
     ],
   },
   {
-    id: 'mythique',
-    label: 'Mythique',
+    id: 'mythic',
+    label: 'Mythic',
     weight: 0.5,
     color: '#FF3B3B',
     glow: '#FFFFFF',
     animation: 'rainbow',
     glyphs: ['✺', '✹', '✸', '✷', '✶', '✷', '✸', '✹'],
     verbs: [
-      'Réécrire la réalité', 'Converser avec le Néant', 'Défier les dieux du code',
-      'Tisser le multivers', 'Allumer le Big Bang',
+      'Big-Banging', 'Reality-bending', 'Universe-kneading', 'Multiverse-marinating',
+      'Infinity-whisking', 'Spacetime-julienning', 'Cosmos-percolating',
     ],
   },
 ]
@@ -102,8 +97,11 @@ export const TOTAL_WEIGHT = RARITIES.reduce((sum, r) => sum + r.weight, 0)
 export const rarityOf = (id: RarityId): Rarity =>
   RARITIES.find(r => r.id === id) ?? RARITIES[0]!
 
-/** Weighted draw; `random` is injectable for tests. */
-export const draw = (random: () => number = Math.random): { rarity: Rarity; verb: string } => {
+/**
+ * Weighted draw; `random` is injectable for tests. `verb` is null where the
+ * rarity keeps Claude Code's own verb.
+ */
+export const draw = (random: () => number = Math.random): { rarity: Rarity; verb: string | null } => {
   let ticket = random() * TOTAL_WEIGHT
   let rarity = RARITIES[RARITIES.length - 1]!
   for (const r of RARITIES) {
@@ -113,7 +111,9 @@ export const draw = (random: () => number = Math.random): { rarity: Rarity; verb
     }
     ticket -= r.weight
   }
-  const verb = rarity.verbs[Math.floor(random() * rarity.verbs.length)] ?? rarity.verbs[0]!
+  const verb = rarity.verbs.length === 0
+    ? null
+    : rarity.verbs[Math.floor(random() * rarity.verbs.length)] ?? rarity.verbs[0]!
 
   return { rarity, verb }
 }

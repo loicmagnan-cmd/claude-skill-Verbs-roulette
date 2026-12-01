@@ -1,11 +1,20 @@
 {
   "name": "spinner-gacha",
-  "version": "0.1.0",
-  "description": "Spinner verbs tirés au sort à chaque prompt, avec rareté (commun → mythique), couleur et animation",
+  "version": "0.2.0",
+  "description": "Claude Code's spinner verbs with a gacha rarity system (Common to Mythic): each prompt rolls a rarity with its own color, animation and exclusive verbs",
   "author": { "name": "loicmagnan-cmd" },
   "homepage": "https://github.com/loicmagnan-cmd/claude-skill-Verbs-roulette",
   "repository": "https://github.com/loicmagnan-cmd/claude-skill-Verbs-roulette",
   "license": "MIT",
   "keywords": ["spinner", "gacha", "fun", "animation"],
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "activation": {
+      "type": "string",
+      "title": "Activation",
+      "description": "always: the gacha runs in every session. session: it stays off until you type /gacha on, and only for that session.",
+      "options": ["always", "session"],
+      "default": "always"
+    }
+  }
 }

@@ -16,9 +16,9 @@ type Local = { frame: number; mountedAt: number | null }
 const TICK_MS = 80
 
 const MODE_LABEL: Record<string, string> = {
-  thinking: 'réflexion',
-  'tool-use': 'outils',
-  'tool-input': 'outils',
+  thinking: 'thinking',
+  'tool-use': 'running tools',
+  'tool-input': 'running tools',
 }
 
 const now = (): number | null => (typeof Date === 'undefined' ? null : Date.now())
@@ -100,9 +100,9 @@ const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
       <Text color={rarity.color}>…</Text>
       {isFancy && <Text color={rarity.glow}> {spark(2)}</Text>}
       <Text dimColor>
-        {' '}({seconds}s{mode ? ` · ${mode}` : ''} · esc pour interrompre){' '}
+        {' '}({seconds}s{mode ? ` · ${mode}` : ''} · esc to interrupt){' '}
       </Text>
-      <Text color={badgeColor} weight={isFancy ? 'bold' : 'regular'} inverse={rarity.id === 'legendaire' || rarity.id === 'mythique'}>
+      <Text color={badgeColor} weight={isFancy ? 'bold' : 'regular'} inverse={rarity.id === 'legendary' || rarity.id === 'mythic'}>
         {` ${rarity.label.toUpperCase()} `}
       </Text>
     </Box>
