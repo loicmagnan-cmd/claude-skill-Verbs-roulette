@@ -1,0 +1,11 @@
+{
+  "name": "spinner-gacha",
+  "version": "0.1.0",
+  "description": "Spinner verbs tirés au sort à chaque prompt, avec rareté (commun → mythique), couleur et animation",
+  "author": { "name": "loicmagnan-cmd" },
+  "homepage": "https://github.com/loicmagnan-cmd/claude-skill-Verbs-roulette",
+  "repository": "https://github.com/loicmagnan-cmd/claude-skill-Verbs-roulette",
+  "license": "MIT",
+  "keywords": ["spinner", "gacha", "fun", "animation"],
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "verbs-roulette",
+  "owner": { "name": "loicmagnan-cmd" },
+  "description": "Verbes du spinner Claude Code tirés au sort, avec rareté, couleur et animation",
+  "plugins": [
+    {
+      "name": "spinner-gacha",
+      "source": "./",
+      "description": "Spinner verbs tirés au sort à chaque prompt, avec rareté, couleur et animation"
+    }
+  ]
+}
