@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { RarityId, Roll } from '../types'
-import { RARITIES, TOTAL_WEIGHT, draw, rarityOf } from './rarity'
+import { RARITIES, draw, isBigPull, oddsLabel, rarityOf } from './rarity'
 
 // Bump the tag if Roll's fields change: an older stored value is then ignored.
 const roll = atom({ plugin: 'spinner-gacha', key: 'roll' } as const, null, { shape: 'roll-2' })
@@ -48,7 +48,9 @@ export const register: Register = (on, options) => {
     stats[rarity.id] = (stats[rarity.id] ?? 0) + 1
     await $.store.set(STATS_KEY, stats)
 
-    if (rarity.id === 'legendary' || rarity.id === 'mythic') {
+    if (rarity.id === 'fable') {
+      $.ui.toast(`🦊🧀 Il était une fois… FABLE DE LA FONTAINE ! ${verb ?? ''} 🐦`)
+    } else if (isBigPull(rarity.id)) {
       $.ui.toast(`✦ ${rarity.label.toUpperCase()} pull! ${verb ?? ''} ✦`)
     }
 
@@ -69,9 +71,9 @@ export const register: Register = (on, options) => {
     const total = RARITIES.reduce((n, r) => n + (stats[r.id] ?? 0), 0)
     const current = await read($, roll)
     const lines = RARITIES.map(r => {
-      const odds = ((r.weight / TOTAL_WEIGHT) * 100).toFixed(1).padStart(5)
+      const odds = oddsLabel(r).padStart(6)
       const got = String(stats[r.id] ?? 0).padStart(5)
-      return `${r.label.padEnd(11)} ${odds} %   ${got}`
+      return `${r.label.padEnd(20)} ${odds} %   ${got}`
     })
     const state = (await isOn($, byDefault)) ? 'on' : 'off'
     const last = current
@@ -82,7 +84,7 @@ export const register: Register = (on, options) => {
       text: [
         `Spinner gacha (${state} in this session, /gacha on|off to switch)`,
         '',
-        'Rarity       Odds    Pulls',
+        'Rarity                 Odds    Pulls',
         ...lines,
         '',
         `Total: ${total}`,

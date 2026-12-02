@@ -1,4 +1,6 @@
-export type RarityId = 'common' | 'rare' | 'super-rare' | 'epic' | 'legendary' | 'mythic'
+export type RarityId =
+  | 'common' | 'rare' | 'super-rare' | 'epic' | 'legendary' | 'mythic'
+  | 'ancestral' | 'divine' | 'ultimate' | 'transcendent' | 'fable'
 
 /**
  * One draw: its rarity, its exclusive verb (null: Claude Code's own verb for

@@ -1,11 +1,13 @@
 import type { RarityId } from '../types'
 
-export type Animation = 'none' | 'pulse' | 'wave' | 'sparkle' | 'gold' | 'rainbow'
+export type Animation =
+  | 'none' | 'pulse' | 'wave' | 'sparkle' | 'gold' | 'rainbow'
+  | 'ember' | 'halo' | 'glitch' | 'aurora' | 'fable'
 
 export type Rarity = {
   id: RarityId
   label: string
-  /** Relative weight of the draw (they add up to 100, so it reads as %). */
+  /** Relative weight of the draw, in hundredths of a percent (they add up to 10 000). */
   weight: number
   color: string
   /** The bright tone the animations flash to. */
@@ -24,7 +26,7 @@ export const RARITIES: Rarity[] = [
   {
     id: 'common',
     label: 'Common',
-    weight: 55,
+    weight: 5444,
     color: '#A8A8A8',
     glow: '#D0D0D0',
     animation: 'none',
@@ -34,7 +36,7 @@ export const RARITIES: Rarity[] = [
   {
     id: 'rare',
     label: 'Rare',
-    weight: 25,
+    weight: 2500,
     color: '#3D8BFF',
     glow: '#A8CCFF',
     animation: 'pulse',
@@ -44,7 +46,7 @@ export const RARITIES: Rarity[] = [
   {
     id: 'super-rare',
     label: 'Super Rare',
-    weight: 12,
+    weight: 1200,
     color: '#A259FF',
     glow: '#E2CCFF',
     animation: 'wave',
@@ -54,43 +56,118 @@ export const RARITIES: Rarity[] = [
   {
     id: 'epic',
     label: 'Epic',
-    weight: 5,
+    weight: 500,
     color: '#FF4FA3',
     glow: '#FFC2E0',
     animation: 'sparkle',
     glyphs: ['◇', '◈', '◆', '◈'],
     verbs: [
-      'Thunderclapping', 'Stormbrewing', 'Hexcrafting', 'Wizardizing', 'Comet-surfing',
-      'Moonbaking', 'Spellslinging', 'Starforging', 'Dragon-herding', 'Glitterbombing',
+      'Thunderclapping', 'Stormbrewing', 'Hexcrafting', 'Wizardizing', 'Glitterbombing',
+      'Spellslinging', 'Moonbaking', 'Wizzbanging', 'Baguetting', 'Bidouilling', 'Euhhhing',
+      'Gooning',
     ],
   },
   {
     id: 'legendary',
     label: 'Legendary',
-    weight: 2.5,
+    weight: 250,
     color: '#FFB800',
     glow: '#FFF3B0',
     animation: 'gold',
     glyphs: ['☆', '✧', '★', '✦', '★', '✧'],
     verbs: [
-      'Phoenixing', 'Kraken-taming', 'Lightning-bottling', 'Myth-making', 'Starweaving',
-      'Mountain-moving', 'Sun-flambéing', 'Gold-spinning',
+      'Phoenixing', 'Krakenslapping', 'Unicornifying', 'Kazooing', 'Croissantifying',
+      'Saperlipopetting', 'Sacrebleuing', 'Mythmaking', 'Carjacking', 'Oh-là-là-ing',
+      'Gold-spinning',
     ],
   },
   {
     id: 'mythic',
     label: 'Mythic',
-    weight: 0.5,
+    weight: 50,
     color: '#FF3B3B',
     glow: '#FFFFFF',
     animation: 'rainbow',
     glyphs: ['✺', '✹', '✸', '✷', '✶', '✷', '✸', '✹'],
     verbs: [
-      'Big-Banging', 'Reality-bending', 'Universe-kneading', 'Multiverse-marinating',
-      'Infinity-whisking', 'Spacetime-julienning', 'Cosmos-percolating',
+      'Big-Banging', 'Spaghettifying', 'Galaxifying', 'Cosmonauting', 'Blackholing',
+      'Supernovaing', 'Multiversing', 'Ratatouilling', 'Bouillabaissing',
     ],
   },
+  {
+    id: 'ancestral',
+    label: 'Ancestral',
+    weight: 30,
+    color: '#C2410C',
+    glow: '#FBBF24',
+    animation: 'ember',
+    glyphs: ['ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ', 'ᚲ', 'ᚷ', 'ᚹ'],
+    verbs: [
+      'Goleming', 'Fossilizing', 'Mammothing', 'Dinoburping', 'Menhiring', 'Néanderthaling',
+      'Troglodyting', 'Grandpapying', 'Pterodactyling', 'Rune-scribbling',
+    ],
+  },
+  {
+    id: 'divine',
+    label: 'Divin',
+    weight: 15,
+    color: '#FFE08A',
+    glow: '#FFFFFF',
+    animation: 'halo',
+    glyphs: ['☼', '☀', '✺', '☀'],
+    verbs: [
+      'Alléluiaing', 'Haloing', 'Chérubinning', 'Miraculating', 'Nimbusing', 'Harpnoodling',
+      'Angelbonking', 'Paradising', 'Bénédictioning',
+    ],
+  },
+  {
+    id: 'ultimate',
+    label: 'Ultime',
+    weight: 7,
+    color: '#00F0FF',
+    glow: '#FF2BD6',
+    animation: 'glitch',
+    glyphs: ['▖', '▘', '▝', '▗', '▚', '▞', '█', '▞', '▚'],
+    verbs: [
+      'Top1-ing', 'Finalbossing', 'Kabooming', 'Turbowobbling', 'Mégakiffing',
+      'Pouetpouetting', 'Clowncarring', 'Gigabonking', 'Pie-launching',
+    ],
+  },
+  {
+    id: 'transcendent',
+    label: 'Transcendant',
+    weight: 3,
+    color: '#B388FF',
+    glow: '#FFFFFF',
+    animation: 'aurora',
+    glyphs: ['◜', '◝', '◞', '◟'],
+    verbs: [
+      'Fourth-wall-breaking', 'Nirvanaing', 'Karmakazooing', 'Zenitudeing',
+      'Lâcher-prise-ing', 'Astralizing', 'Egodissolving', 'Ommmming', 'Thirdeyewinking',
+    ],
+  },
+  {
+    id: 'fable',
+    label: 'Fable de la Fontaine',
+    weight: 1,
+    color: '#E8B04B',
+    glow: '#FFF6DA',
+    animation: 'fable',
+    glyphs: ['❦', '❧', '❦', '☙'],
+    // The one and only.
+    verbs: ['Once-Upon-A-Timing'],
+  },
 ]
+
+/** At this rank or above, a pull also raises a toast. */
+export const isBigPull = (id: RarityId): boolean =>
+  RARITIES.findIndex(r => r.id === id) >= RARITIES.findIndex(r => r.id === 'legendary')
+
+/** Drop rate as a percentage, with as many decimals as it needs to not read 0. */
+export const oddsLabel = (r: Rarity): string => {
+  const pct = (r.weight / TOTAL_WEIGHT) * 100
+  return pct >= 1 ? pct.toFixed(1) : pct >= 0.1 ? pct.toFixed(2) : pct.toFixed(3)
+}
 
 export const TOTAL_WEIGHT = RARITIES.reduce((sum, r) => sum + r.weight, 0)
 

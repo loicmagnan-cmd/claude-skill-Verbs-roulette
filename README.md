@@ -2,16 +2,21 @@
 
 Tirage aléatoire + animation + rareté des verbes Claude.
 
-Le mod **spinner-gacha** garde les verbes d'origine du spinner de Claude Code (« Sauteing… », « Cogitating… », « Clauding… ») et leur ajoute un système de rareté. À chaque prompt, une rareté est tirée au sort. Elle donne à la ligne du spinner sa couleur, son animation et son badge. Les trois raretés les plus hautes ont en plus leurs propres verbes exclusifs, dans le même style.
+Le mod **spinner-gacha** garde les verbes d'origine du spinner de Claude Code (« Sauteing… », « Cogitating… », « Clauding… ») et leur ajoute un système de rareté. À chaque prompt, une rareté est tirée au sort. Elle donne à la ligne du spinner sa couleur, son animation et son badge. À partir d'Epic, chaque rareté a en plus ses propres verbes exclusifs, dans le même style (mots-valises en *-ing* un peu clownesques, parfois franglais).
 
 | Rareté | Taux | Verbe | Couleur | Animation |
 |---|---|---|---|---|
-| Common | 55 % | d'origine | — | aucune : la ligne de Claude Code telle quelle |
+| Common | 54,44 % | d'origine | — | aucune : la ligne de Claude Code telle quelle |
 | Rare | 25 % | d'origine | bleu | le mot pulse entre deux tons |
 | Super Rare | 12 % | d'origine | violet | un reflet balaie les lettres |
-| Epic | 5 % | exclusif (*Stormbrewing*, *Hexcrafting*…) | rose | reflet + étincelles ✦✧ |
-| Legendary | 2,5 % | exclusif (*Phoenixing*, *Kraken-taming*…) | or | scintillement doré, badge inversé, notification |
-| Mythic | 0,5 % | exclusif (*Big-Banging*, *Reality-bending*…) | arc-en-ciel | dégradé qui défile lettre par lettre, notification |
+| Epic | 5 % | exclusif (*Euhhhing*, *Baguetting*, *Gooning*…) | rose | reflet + étincelles ✦✧ |
+| Legendary | 2,5 % | exclusif (*Carjacking*, *Saperlipopetting*…) | or | scintillement doré, badge inversé, notification |
+| Mythic | 0,5 % | exclusif (*Spaghettifying*, *Ratatouilling*…) | arc-en-ciel | dégradé qui défile lettre par lettre, notification |
+| Ancestral | 0,3 % | exclusif (*Goleming*, *Néanderthaling*…) | braise | les lettres crépitent comme des charbons, runes ᚠᚢᚦ, étincelles qui s'envolent |
+| Divin | 0,15 % | exclusif (*Alléluiaing*, *Chérubinning*…) | blanc-or | des anneaux de lumière s'ouvrent depuis le centre du mot, ailes °˖✧ |
+| Ultime | 0,07 % | exclusif (*Top1-ing*, *Pouetpouetting*…) | néon cyan/magenta | glitch : le mot se corrompt puis se répare lettre par lettre |
+| Transcendant | 0,03 % | exclusif (*Lâcher-prise-ing*, *Ommmming*…) | aurore | bande arc-en-ciel en fond qui dérive, flash blanc, deux comètes en orbite |
+| **Fable de la Fontaine** | 0,01 % (1 sur 10 000) | un seul : *Once-Upon-A-Timing* | parchemin doré | le mot s'écrit à la plume, le Corbeau lâche le fromage au Renard au-dessus, une morale de La Fontaine en dessous |
 
 ## Installation
 
@@ -68,10 +73,11 @@ claude --plugin-dir ./claude-skill-Verbs-roulette
 - Quand Claude Code affiche un message à lui (compaction…), le mod le laisse passer.
 - Sur Desktop et VS Code, seul le verbe change, sans couleur ni animation.
 - Si l'option d'animation réduite est activée, l'animation est figée.
+- La rareté Fable de la Fontaine occupe trois lignes au lieu d'une.
 
 ## Personnaliser
 
-Tout se règle dans [`hooks/rarity.ts`](hooks/rarity.ts) : les taux (`weight`), les couleurs, les icônes, le type d'animation et les verbes exclusifs de chaque rareté. Une rareté avec `verbs: []` garde le verbe d'origine de Claude Code.
+Tout se règle dans [`hooks/rarity.ts`](hooks/rarity.ts) : les taux (`weight`, en centièmes de pourcent, total 10 000), les couleurs, les icônes, le type d'animation et les verbes exclusifs de chaque rareté. Une rareté avec `verbs: []` garde le verbe d'origine de Claude Code.
 
 ## Structure
 

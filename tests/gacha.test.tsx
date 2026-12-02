@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { RARITIES, TOTAL_WEIGHT, draw } from '../hooks/rarity'
+import { RARITIES, TOTAL_WEIGHT, draw, rarityOf } from '../hooks/rarity'
 
 const SPINNER = {
   plugin: 'spinner-gacha',
@@ -28,14 +28,21 @@ const stubEngine = (on: On) => {
   })
 }
 
-test('the draw follows the weights, Common to Mythic', async () => {
-  expect(TOTAL_WEIGHT).toBe(100)
+test('the draw follows the weights, Common to Fable de la Fontaine', async () => {
+  expect(TOTAL_WEIGHT).toBe(10_000)
   expect(draw(() => 0).rarity.id).toBe('common')
   expect(draw(() => 0).verb).toBe(null)
   expect(draw(() => 0.56).rarity.id).toBe('rare')
   expect(draw(() => 0.975).rarity.id).toBe('legendary')
-  expect(draw(() => 0.999).rarity.id).toBe('mythic')
-  expect(typeof draw(() => 0.999).verb).toBe('string')
+  expect(draw(() => 0.991).rarity.id).toBe('mythic')
+  expect(typeof draw(() => 0.991).verb).toBe('string')
+  expect(draw(() => 0.9952).rarity.id).toBe('ancestral')
+  expect(draw(() => 0.9982).rarity.id).toBe('divine')
+  expect(draw(() => 0.9993).rarity.id).toBe('ultimate')
+  expect(draw(() => 0.9997).rarity.id).toBe('transcendent')
+  expect(draw(() => 0.99995).rarity.id).toBe('fable')
+  expect(draw(() => 0.99995).verb).toBe('Once-Upon-A-Timing')
+  expect(rarityOf('fable').verbs.length).toBe(1)
   for (const r of RARITIES) {
     expect(r.verbs.every(v => v.endsWith('ing'))).toBe(true)
   }
@@ -72,4 +79,24 @@ test('"session" activation stays off until /gacha on', { options: { activation: 
   await $.command.run({ command: 'gacha', args: 'on' } as never)
   const after = await $.command.run({ command: 'gacha', args: '' } as never)
   expect(JSON.stringify(after)).toContain('on in this session')
+})
+
+test('a Fable de la Fontaine pull draws its line with its one verb', async ($, on) => {
+  stubEngine(on)
+  on('state.get', { key: 'roll' }, () => ({ value: { value: { shape: 'roll-2', value: { verb: 'Once-Upon-A-Timing', rarity: 'fable', startedAt: 0 } }, version: 1 } }))
+
+  const term = await $.ui.mount({ ...SPINNER, surface: 'terminal' })
+  const client = await term.find({ type: 'Client' })
+  expect((client?.props.props as { verb: string; rarity: string }).rarity).toBe('fable')
+  expect((client?.props.props as { verb: string }).verb).toBe('Once-Upon-A-Timing')
+  await term.unmount()
+})
+
+test('/gacha lists every rarity with a readable rate', async ($, on) => {
+  stubEngine(on)
+  const out = JSON.stringify(await $.command.run({ command: 'gacha', args: '' } as never))
+  for (const label of ['Ancestral', 'Divin', 'Ultime', 'Transcendant', 'Fable de la Fontaine']) {
+    expect(out).toContain(label)
+  }
+  expect(out).toContain('0.010 %')
 })
