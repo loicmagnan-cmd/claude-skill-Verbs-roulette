@@ -3,3 +3,7 @@
 node_modules/
 .DS_Store
 *.log
+
+# Local state of the ruflo plugin
+.claude-flow/
+.swarm/
