@@ -2,12 +2,14 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { RarityId, Roll } from '../types'
-import { RARITIES, draw, isBigPull, oddsLabel, rarityOf } from './rarity'
+import { RARITIES, draw, findRarity, isBigPull, oddsLabel, rarityOf } from './rarity'
 
 // Bump the tag if Roll's fields change: an older stored value is then ignored.
 const roll = atom({ plugin: 'spinner-gacha', key: 'roll' } as const, null, { shape: 'roll-2' })
 // Session switch set by /gacha on|off; null until then, so the install option decides.
 const isOnRef = atom({ plugin: 'spinner-gacha', key: 'isOn' } as const, null)
+// A rarity pinned by /gacha force for this session, to see its animation without the luck.
+const forcedRef = atom({ plugin: 'spinner-gacha', key: 'forced' } as const, null)
 
 const STATS_KEY = 'stats-v2'
 type Stats = Partial<Record<RarityId, number>>
@@ -28,8 +30,8 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'gacha',
-      description: 'Spinner gacha: drop rates and pulls; /gacha on|off for this session',
-      argumentHint: '[on|off]',
+      description: 'Spinner gacha: drop rates and pulls; /gacha on|off, /gacha force <rarity>|off for this session',
+      argumentHint: '[on|off|force <rarity>|force off]',
     })
 
     return next(e)
@@ -40,13 +42,17 @@ export const register: Register = (on, options) => {
     if (!(await isOn($, byDefault))) {
       return next(e)
     }
-    const { rarity, verb } = draw()
+    const forced = await read($, forcedRef)
+    const { rarity, verb } = draw(Math.random, forced)
     const pulled: Roll = { verb, rarity: rarity.id, startedAt: await $.clock.now() }
     await update($, roll, () => pulled)
 
-    const stats = await readStats(k => $.store.get(k))
-    stats[rarity.id] = (stats[rarity.id] ?? 0) + 1
-    await $.store.set(STATS_KEY, stats)
+    // A forced pull is a test, not luck: it stays out of the counts.
+    if (!forced) {
+      const stats = await readStats(k => $.store.get(k))
+      stats[rarity.id] = (stats[rarity.id] ?? 0) + 1
+      await $.store.set(STATS_KEY, stats)
+    }
 
     if (rarity.id === 'fable') {
       $.ui.toast(`🦊🧀 Il était une fois… FABLE DE LA FONTAINE ! ${verb ?? ''} 🐦`)
@@ -59,6 +65,20 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'gacha' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
+    if (arg === 'force' || arg.startsWith('force ')) {
+      const name = arg.slice(5).trim()
+      if (name === 'off' || name === '') {
+        await update($, forcedRef, () => null)
+        return { text: 'Spinner gacha: fair draws again.' }
+      }
+      const r = findRarity(name)
+      if (!r) {
+        return { text: `Unknown rarity "${name}". One of: ${RARITIES.map(x => x.id).join(', ')}` }
+      }
+      await update($, forcedRef, () => r.id)
+      await update($, isOnRef, () => true)
+      return { text: `Spinner gacha: every prompt of this session pulls ${r.label} (not counted). /gacha force off to stop.` }
+    }
     if (arg === 'on' || arg === 'off') {
       await update($, isOnRef, () => arg === 'on')
       if (arg === 'off') {
@@ -76,6 +96,7 @@ export const register: Register = (on, options) => {
       return `${r.label.padEnd(20)} ${odds} %   ${got}`
     })
     const state = (await isOn($, byDefault)) ? 'on' : 'off'
+    const forced = await read($, forcedRef)
     const last = current
       ? `\nLast pull: ${rarityOf(current.rarity).label}${current.verb ? ` (${current.verb})` : ''}`
       : ''
@@ -88,6 +109,7 @@ export const register: Register = (on, options) => {
         ...lines,
         '',
         `Total: ${total}`,
+        ...(forced ? [`Forced: ${rarityOf(forced).label} (/gacha force off)`] : []),
       ].join('\n') + last,
     }
   })

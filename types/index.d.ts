@@ -14,6 +14,8 @@ declare module 'claude-code' {
       roll: Shaped<Roll | null>
       /** Whether the gacha runs in this session (null: not chosen yet, the install option decides). */
       isOn: boolean | null
+      /** A rarity /gacha force pinned for this session's pulls (null: a fair draw). */
+      forced: RarityId | null
     }
   }
 }

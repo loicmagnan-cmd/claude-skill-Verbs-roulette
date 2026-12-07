@@ -2,7 +2,9 @@ import type { RarityId } from '../types'
 
 export type Animation =
   | 'none' | 'pulse' | 'wave' | 'sparkle' | 'gold' | 'rainbow'
-  | 'ember' | 'halo' | 'glitch' | 'aurora' | 'fable'
+  | 'ember' | 'halo'
+  /** The top three: three-row scenes drawn by fx.ts. */
+  | 'neon' | 'aurora' | 'fable'
 
 export type Rarity = {
   id: RarityId
@@ -126,8 +128,8 @@ export const RARITIES: Rarity[] = [
     weight: 7,
     color: '#00F0FF',
     glow: '#FF2BD6',
-    animation: 'glitch',
-    glyphs: ['▖', '▘', '▝', '▗', '▚', '▞', '█', '▞', '▚'],
+    animation: 'neon',
+    glyphs: ['✛', '✜', '✢', '✣', '✤', '✥', '✤', '✣', '✢', '✜'],
     verbs: [
       'Top1-ing', 'Finalbossing', 'Kabooming', 'Turbowobbling', 'Mégakiffing',
       'Pouetpouetting', 'Clowncarring', 'Gigabonking', 'Pie-launching',
@@ -174,19 +176,32 @@ export const TOTAL_WEIGHT = RARITIES.reduce((sum, r) => sum + r.weight, 0)
 export const rarityOf = (id: RarityId): Rarity =>
   RARITIES.find(r => r.id === id) ?? RARITIES[0]!
 
+/** The rarity a /gacha force argument names: its id or its label, any case. */
+export const findRarity = (name: string): Rarity | undefined => {
+  const q = name.trim().toLowerCase()
+  return RARITIES.find(r => r.id === q || r.label.toLowerCase() === q)
+}
+
 /**
- * Weighted draw; `random` is injectable for tests. `verb` is null where the
+ * Weighted draw, or a draw within `forced` alone; `random` is injectable for tests. `verb` is null where the
  * rarity keeps Claude Code's own verb.
  */
-export const draw = (random: () => number = Math.random): { rarity: Rarity; verb: string | null } => {
-  let ticket = random() * TOTAL_WEIGHT
+export const draw = (
+  random: () => number = Math.random,
+  forced: RarityId | null = null,
+): { rarity: Rarity; verb: string | null } => {
   let rarity = RARITIES[RARITIES.length - 1]!
-  for (const r of RARITIES) {
-    if (ticket < r.weight) {
-      rarity = r
-      break
+  if (forced) {
+    rarity = rarityOf(forced)
+  } else {
+    let ticket = random() * TOTAL_WEIGHT
+    for (const r of RARITIES) {
+      if (ticket < r.weight) {
+        rarity = r
+        break
+      }
+      ticket -= r.weight
     }
-    ticket -= r.weight
   }
   const verb = rarity.verbs.length === 0
     ? null

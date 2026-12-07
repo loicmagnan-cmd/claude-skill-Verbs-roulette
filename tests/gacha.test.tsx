@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
+import { drawTop, runs } from '../hooks/fx'
 import { RARITIES, TOTAL_WEIGHT, draw, rarityOf } from '../hooks/rarity'
 
 const SPINNER = {
@@ -99,4 +100,43 @@ test('/gacha lists every rarity with a readable rate', async ($, on) => {
     expect(out).toContain(label)
   }
   expect(out).toContain('0.010 %')
+})
+
+test('the top three draw three steady rows at any time', async () => {
+  for (const id of ['ultimate', 'transcendent', 'fable'] as const) {
+    const verb = rarityOf(id).verbs[0]!
+    const widths = new Set<number>()
+    for (let t = 0; t < 30; t += 0.37) {
+      const rows = drawTop(id, verb, t, [{ ch: ' (3s · esc to interrupt)', dim: true }])
+      expect(rows.length).toBe(id === 'fable' ? 9 : id === 'transcendent' ? 4 : 3)
+      // The word's row (the one with the badge) never changes width, so the line does not jitter.
+      const main = rows.find(r => r.some(c => c.ch === ' ' && c.bg !== undefined && c.bold))!
+      widths.add(main.reduce((w, c) => w + Array.from(c.ch).length, 0))
+      // Every scene row keeps its width too (an emoji counts two cells, its second left empty).
+      for (const row of rows.slice(0, -2)) {
+        if (id === 'fable') expect(row.length).toBe(46)
+      }
+      for (const row of rows) {
+        expect(runs(row).length < 120).toBe(true)
+        for (const c of row) {
+          for (const color of [c.fg, c.bg]) {
+            if (color !== undefined) expect(/^#[0-9a-f]{6}$/i.test(color)).toBe(true)
+          }
+        }
+      }
+    }
+    expect(widths.size).toBe(1)
+  }
+})
+
+test('/gacha force pins a rarity for the session', async ($, on) => {
+  stubEngine(on)
+  const forced = JSON.stringify(await $.command.run({ command: 'gacha', args: 'force Transcendant' } as never))
+  expect(forced).toContain('Transcendant')
+  const out = JSON.stringify(await $.command.run({ command: 'gacha', args: '' } as never))
+  expect(out).toContain('Forced: Transcendant')
+  expect(JSON.stringify(await $.command.run({ command: 'gacha', args: 'force nope' } as never))).toContain('Unknown rarity')
+  await $.command.run({ command: 'gacha', args: 'force off' } as never)
+  expect(JSON.stringify(await $.command.run({ command: 'gacha', args: '' } as never))).not.toContain('Forced')
+  expect(draw(() => 0, 'fable').verb).toBe('Once-Upon-A-Timing')
 })

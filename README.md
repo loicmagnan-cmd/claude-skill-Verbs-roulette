@@ -14,9 +14,9 @@ Le mod **spinner-gacha** garde les verbes d'origine du spinner de Claude Code (�
 | Mythic | 0,5 % | exclusif (*Spaghettifying*, *Ratatouilling*…) | arc-en-ciel | dégradé qui défile lettre par lettre, notification |
 | Ancestral | 0,3 % | exclusif (*Goleming*, *Néanderthaling*…) | braise | les lettres crépitent comme des charbons, runes ᚠᚢᚦ, étincelles qui s'envolent |
 | Divin | 0,15 % | exclusif (*Alléluiaing*, *Chérubinning*…) | blanc-or | des anneaux de lumière s'ouvrent depuis le centre du mot, ailes °˖✧ |
-| Ultime | 0,07 % | exclusif (*Top1-ing*, *Pouetpouetting*…) | néon cyan/magenta | glitch : le mot se corrompt puis se répare lettre par lettre |
-| Transcendant | 0,03 % | exclusif (*Lâcher-prise-ing*, *Ommmming*…) | aurore | bande arc-en-ciel en fond qui dérive, flash blanc, deux comètes en orbite |
-| **Fable de la Fontaine** | 0,01 % (1 sur 10 000) | un seul : *Once-Upon-A-Timing* | parchemin doré | le mot s'écrit à la plume, le Corbeau lâche le fromage au Renard au-dessus, une morale de La Fontaine en dessous |
+| Ultime | 0,07 % | exclusif (*Top1-ing*, *Pouetpouetting*…) | néon cyan/magenta | surcharge néon : un scanner blanc glisse sur le mot, des faisceaux d'énergie l'alimentent, rails d'hyperespace au-dessus et en dessous, flash et onde de choc toutes les 4,6 s |
+| Transcendant | 0,03 % | exclusif (*Lâcher-prise-ing*, *Ommmming*…) | aurore | un rideau d'aurore boréale ondule lentement sur trois lignes au-dessus du mot (vert en bas, violet en haut, étoiles entre les rayons), le mot flotte dans un ruban d'aurore, un anneau de lumière s'ouvre depuis le centre |
+| **Fable de la Fontaine** | 0,01 % (1 sur 10 000) | un seul : *Once-Upon-A-Timing* | parchemin doré | manuscrit enluminé : la plume écrit le mot sur un parchemin (lettrine or sur rouge), l'encre sèche puis se dore, au-dessus, la fable se joue sur sept lignes : le Renard arrive au pied de l'arbre et flatte le Corbeau, qui chante ; le fromage tombe en arc avec une traînée dorée, le Renard l'attrape dans une gerbe d'étincelles, donne sa leçon et repart. Une morale s'écrit en dessous |
 
 ## Installation
 
@@ -65,6 +65,8 @@ claude --plugin-dir ./claude-skill-Verbs-roulette
 | `/gacha` | taux, nombre de tirages par rareté (conservé entre les sessions), dernier tirage |
 | `/gacha on` | active le gacha pour cette session |
 | `/gacha off` | le coupe pour cette session : le spinner d'origine revient |
+| `/gacha force <rareté>` | chaque prompt de la session tire cette rareté (ex. `/gacha force fable`, `ultimate`, `transcendent`), sans compter dans les stats |
+| `/gacha force off` | retour au tirage normal |
 
 ## Bon à savoir
 
@@ -73,11 +75,20 @@ claude --plugin-dir ./claude-skill-Verbs-roulette
 - Quand Claude Code affiche un message à lui (compaction…), le mod le laisse passer.
 - Sur Desktop et VS Code, seul le verbe change, sans couleur ni animation.
 - Si l'option d'animation réduite est activée, l'animation est figée.
-- La rareté Fable de la Fontaine occupe trois lignes au lieu d'une.
+- Les raretés Ultime (3 lignes), Transcendant (4 lignes) et Fable de la Fontaine (9 lignes) prennent plus de place qu'une ligne. Elles sont animées à 25 images par seconde, avec des fondus de couleur 24 bits : un terminal en couleurs vraies (Windows Terminal, CMD récent, iTerm2…) les rend au mieux.
+
+## Voir les animations sans attendre le tirage
+
+```
+node tools/preview.ts               # Ultime, Transcendant et Fable à tour de rôle
+node tools/preview.ts fable         # une seule : ultimate | transcendent | fable
+```
+
+Ctrl+C pour quitter. Il faut Node 23.6 ou plus récent.
 
 ## Personnaliser
 
-Tout se règle dans [`hooks/rarity.ts`](hooks/rarity.ts) : les taux (`weight`, en centièmes de pourcent, total 10 000), les couleurs, les icônes, le type d'animation et les verbes exclusifs de chaque rareté. Une rareté avec `verbs: []` garde le verbe d'origine de Claude Code.
+Tout se règle dans [`hooks/rarity.ts`](hooks/rarity.ts) (les animations des trois plus hautes raretés sont dans [`hooks/fx.ts`](hooks/fx.ts)) : les taux (`weight`, en centièmes de pourcent, total 10 000), les couleurs, les icônes, le type d'animation et les verbes exclusifs de chaque rareté. Une rareté avec `verbs: []` garde le verbe d'origine de Claude Code.
 
 ## Structure
 
@@ -89,9 +100,11 @@ hooks/
   hooks.json         point d'entrée
   register.tsx       tirage à chaque prompt, commande /gacha, prise en main du spinner
   spinner-line.tsx   la ligne animée (module Client)
+  fx.ts              les scènes d'Ultime, Transcendant et Fable
   rarity.ts          raretés, taux, couleurs, verbes exclusifs
 types/index.d.ts     contrat d'état du mod
 tests/gacha.test.tsx tests
+tools/preview.ts     aperçu des trois plus hautes raretés dans le terminal
 ```
 
 ## Développement

@@ -1,7 +1,7 @@
 {
   "name": "spinner-gacha",
-  "version": "0.3.0",
-  "description": "Claude Code's spinner verbs with a gacha rarity system (Common to Mythic): each prompt rolls a rarity with its own color, animation and exclusive verbs",
+  "version": "0.4.1",
+  "description": "Claude Code's spinner verbs with a gacha rarity system (Common to Fable de la Fontaine): each prompt rolls a rarity with its own color, animation and exclusive verbs",
   "author": { "name": "loicmagnan-cmd" },
   "homepage": "https://github.com/loicmagnan-cmd/claude-skill-Verbs-roulette",
   "repository": "https://github.com/loicmagnan-cmd/claude-skill-Verbs-roulette",
