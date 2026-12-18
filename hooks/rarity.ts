@@ -80,7 +80,7 @@ export const RARITIES: Rarity[] = [
     verbs: [
       'Thunderclapping', 'Stormbrewing', 'Hexcrafting', 'Wizardizing', 'Glitterbombing',
       'Spellslinging', 'Moonbaking', 'Wizzbanging', 'Baguetting', 'Bidouilling', 'Euhhhing',
-      'Gooning', 'Fist-fucking', 'Gros-dogging', 'Tictacing', 'Big-zouking', 'Blobibloping',
+      'Gooning', 'Gros-dogging', 'Tictacing', 'Big-zouking', 'Blobibloping',
       'Toutoutatating',
     ],
   },
