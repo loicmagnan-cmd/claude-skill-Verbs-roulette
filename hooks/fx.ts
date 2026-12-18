@@ -538,3 +538,380 @@ export const runs = (row: Row): Cell[] => {
   }
   return out
 }
+
+// ================================================================ per-verb extras
+
+/**
+ * Some verbs bring their own little show, whatever their rarity: rows drawn
+ * above the line (`above`) and cells on either side of the word (`left`,
+ * `right`). In the top three, `left` is not drawn and `right` joins the status
+ * run, so a verb there keeps `right` the same width at every t.
+ *
+ * A two-cell emoji is a cell followed by an empty one ('' , skipped by runs),
+ * so a row's cell count is its width on screen.
+ */
+export type VerbFx = { above: Row[]; left: Cell[]; right: Cell[] }
+
+const blank = (w: number): Row => Array.from({ length: w }, (): Cell => ({ ch: ' ' }))
+const emoji = (ch: string): Cell[] => [{ ch }, { ch: '' }]
+
+const put = (row: Row | undefined, x: number, c: Cell): void => {
+  const xx = Math.round(x)
+  if (!row || xx < 0 || xx >= row.length || row[xx]!.ch === '') return
+  row[xx] = c
+}
+
+/** Drawn after everything narrow, like the fable's emojis. */
+const putEmoji = (row: Row | undefined, x: number, ch: string): void => {
+  const xx = Math.round(x)
+  if (!row || xx < 0 || xx + 1 >= row.length) return
+  if (row[xx]!.ch === '') row[xx - 1] = { ch: ' ' }
+  if (row[xx + 2]?.ch === '') row[xx + 1] = { ch: ' ' }
+  row[xx] = { ch }
+  row[xx + 1] = { ch: '' }
+}
+
+const putStr = (row: Row | undefined, x: number, s: string, style: (i: number) => Omit<Cell, 'ch'> | null): void => {
+  Array.from(s).forEach((ch, i) => {
+    const st = style(i)
+    if (st) put(row, x + i, { ch, ...st })
+  })
+}
+
+const pickOf = <T>(list: T[], x: number): T => list[Math.min(list.length - 1, Math.floor(clamp01(x) * list.length))]!
+
+const FLAME = ['#7A2E0E', '#C2410C', '#EA580C', '#F97316', '#FBBF24', '#FDE68A']
+
+// ---------------------------------------------------------------- Dobraziling: the flag of Brazil, waving
+
+const dobraziling = (_: string, t: number): VerbFx => {
+  const W = 16
+  const cx = (W - 1) / 2
+  const above = [0, 1, 2].map(y => {
+    const row: Row = [{ ch: '│', fg: '#BFBFBF' }]
+    for (let x = 0; x < W; x++) {
+      const dx = Math.abs(x - cx)
+      const globe = y === 1 ? 3 : 1.6
+      const diamond = y === 1 ? 7.2 : 4.2
+      let bg = dx < globe ? '#002776' : dx < diamond ? '#FFDF00' : '#009C3B'
+      // The cloth ripples away from the pole: light and shade running down it.
+      const ripple = wave(x * 0.65 - t * 7 + y * 0.4)
+      const k = 0.1 + 0.9 * (x / W)
+      bg = ripple > 0.5 ? mix(bg, WHITE, (ripple - 0.5) * 0.5 * k) : mix(bg, '#000000', (0.5 - ripple) * 0.7 * k)
+      row.push(y === 1 && dx < globe ? { ch: '─', fg: '#F2F2F2', bg, bold: true } : { ch: ' ', bg })
+    }
+    return row
+  })
+  const note: Cell = { ch: t % 0.8 < 0.4 ? '♪' : '♫', fg: mix('#009C3B', '#FFDF00', wave(t * 6)), bold: true }
+  return { above, left: [], right: [{ ch: ' ' }, note] }
+}
+
+// ---------------------------------------------------------------- Tikitaking: quick passes in blue and garnet
+
+const BLAU = '#004D98'
+const GRANA = '#A50044'
+const ORO = '#EDBB00'
+
+const tikitaking = (_: string, t: number): VerbFx => {
+  const crest: Cell[] = [
+    { ch: '▐', fg: ORO },
+    ...[BLAU, GRANA, BLAU, GRANA].map((bg): Cell => ({ ch: ' ', bg })),
+    { ch: '▌', fg: ORO },
+    { ch: ' ' },
+  ]
+  const pitch = blank(19)
+  const spots = [1, 6, 11, 16]
+  spots.forEach((x, i) => put(pitch, x, { ch: '●', fg: i % 2 ? GRANA : BLAU, bold: true }))
+  // The ball goes from one player to the next and back, one touch each.
+  const order = [0, 1, 2, 3, 2, 1]
+  const p = t * 2.6
+  const i = Math.floor(p) % order.length
+  const a = spots[order[i]!]!
+  const b = spots[order[(i + 1) % order.length]!]!
+  const x = a + (b - a) * ease(p - Math.floor(p))
+  for (let d = 1; d <= 2; d++) put(pitch, x - Math.sign(b - a) * (d + 0.5), { ch: '·', fg: mix('#2E4A2E', '#9FD49F', 1 - d / 3) })
+  putEmoji(pitch, x, '⚽')
+  return { above: [], left: crest, right: [{ ch: ' ' }, ...pitch] }
+}
+
+// ---------------------------------------------------------------- Toutoutatating: keepie-uppies over the word
+
+const toutoutatating = (verb: string, t: number): VerbFx => {
+  const W = Array.from(verb).length + 6
+  const rows = [blank(W), blank(W), blank(W)]
+  const bounce = Math.abs(Math.sin(t * 3.2)) // 0 on the foot, 1 at the top
+  const y = 2 - Math.round(bounce * 2)
+  const x = 2 + (W - 6) * wave(t * 0.7)
+  if (bounce < 0.3) {
+    put(rows[2], x - 1, { ch: '˙', fg: '#FFFFFF' })
+    put(rows[2], x + 2, { ch: '˙', fg: '#FFFFFF' })
+  }
+  putEmoji(rows[y], x, '⚽')
+  const n = Math.floor((t * 3.2) / Math.PI) % 100
+  return { above: rows, left: [], right: text(` ×${String(n).padStart(2, ' ')}`, { fg: '#FFFFFF', bold: true }) }
+}
+
+// ---------------------------------------------------------------- Big-goleming: boulders rolling by
+
+const ROCK = ['#5C5C5C', '#7A7A7A', '#9A9A9A', '#B5B5B5']
+
+const bigGoleming = (_: string, t: number): VerbFx => {
+  const W = 26
+  const row = blank(W)
+  const boulders = [{ speed: 6, off: 0 }, { speed: 9, off: 11 }, { speed: 4.5, off: 19 }]
+  const xs = boulders.map(b => ((t * b.speed + b.off) % (W + 4)) - 2)
+  xs.forEach(x => {
+    for (let d = 1; d <= 3; d++) put(row, x - d, { ch: '·', fg: mix('#2A2A2A', '#8A7F70', 1 - d / 4) })
+  })
+  xs.forEach((x, k) => {
+    const roll = ['◐', '◓', '◑', '◒'][Math.floor(t * boulders[k]!.speed * 1.5 + k) % 4]!
+    put(row, x, { ch: roll, fg: ROCK[(k + 1) % ROCK.length]!, bold: true })
+  })
+  // The big rock shakes, as if something were waking up inside.
+  const left: Cell[] = Math.floor(t * 10) % 2 ? [{ ch: ' ' }, ...emoji('🪨'), { ch: ' ' }] : [...emoji('🪨'), { ch: ' ' }, { ch: ' ' }]
+  return { above: [row], left, right: [] }
+}
+
+// ---------------------------------------------------------------- Patrick-brueling: the kid, the waving hand, the song
+
+const patrickBrueling = (_: string, t: number): VerbFx => {
+  const hand = Math.floor(t * 3.3) % 2 ? '👋' : '✋'
+  const notes = ['♪', '♫'].map((ch, i): Cell => ({ ch, fg: mix('#5A4A2A', '#FFE08A', wave(t * 5 - i * 1.4)), bold: true }))
+  return {
+    above: [],
+    left: [...emoji('🧒'), { ch: ' ' }],
+    right: [{ ch: ' ' }, ...emoji(hand), { ch: ' ' }, notes[0]!, { ch: ' ' }, notes[1]!],
+  }
+}
+
+// ---------------------------------------------------------------- Gros-dogging: the dog fetches its bone
+
+const grosDogging = (_: string, t: number): VerbFx => {
+  const W = 24
+  const row = blank(W)
+  const st = t % 5.2
+  const going = st < 2
+  const back = st >= 2.3 && st < 4.3
+  const x = going ? 1 + 18 * ease(st / 2) : st < 2.3 ? 19 : back ? 19 - 18 * ease((st - 2.3) / 2) : 1
+  if (going || back) {
+    for (let d = 1; d <= 3; d++) {
+      put(row, going ? x - d : x + 1 + d, { ch: d < 2 ? '∙' : '·', fg: mix('#2A2A2A', '#B8A57A', wave(t * 14 + d) * (1 - d / 4)) })
+    }
+  }
+  if (st >= 4.3) putStr(row, 4, 'Ouaf ! Ouaf !', i => ({ fg: mix('#5A4A2A', '#FFFFFF', ease((st - 4.3) * 4 - i * 0.15)), bold: true }))
+  if (going) putEmoji(row, 21, '🦴')
+  if (back) putEmoji(row, x - 2, '🦴')
+  putEmoji(row, x, '🐕')
+  return { above: [row], left: [], right: [] }
+}
+
+// ---------------------------------------------------------------- Tictacing: the clock turns
+
+const tictacing = (_: string, t: number): VerbFx => {
+  const clock = String.fromCodePoint(0x1f550 + (Math.floor(t * 2) % 12))
+  const beat = (t * 2) % 1
+  const word = Math.floor(t * 2) % 2 ? 'tac' : 'tic'
+  return {
+    above: [],
+    left: [...emoji(clock), { ch: ' ' }],
+    right: [{ ch: ' ' }, ...text(word, { fg: mix('#FFFFFF', '#777777', ease(beat / 0.6)), bold: true })],
+  }
+}
+
+// ---------------------------------------------------------------- CraneChauveQuiReflecting: the shining skull
+
+const SKIN = '#E9B98F'
+const SKIN_SH = '#C98E64'
+
+const craneChauve = (_: string, t: number): VerbFx => {
+  const W = 13
+  const cx = 6
+  const glint = 4 + 4 * wave(t * 1.8 - Math.PI / 2) // sweeps over the dome
+  const flash = gauss(glint - cx, 0.7)
+  const rays = blank(W)
+  const ray = (x: number, ch: string) => put(rays, x, { ch, fg: mix('#3A3020', '#FFF4C2', 0.12 + 0.88 * flash), bold: flash > 0.5 })
+  ray(cx - 5, '─')
+  ray(cx - 3, '╲')
+  ray(cx, '│')
+  ray(cx + 3, '╱')
+  ray(cx + 5, '─')
+  const dome = blank(W)
+  for (let x = 4; x <= 8; x++) {
+    const k = gauss(x - glint, 0.9)
+    const base = x === 4 || x === 8 ? SKIN_SH : SKIN
+    put(dome, x, { ch: k > 0.75 ? '✧' : ' ', fg: WHITE, bg: mix(base, WHITE, k * 0.95), bold: true })
+  }
+  const face = blank(W)
+  putStr(face, 3, ' • ‿ • ', i => ({ fg: '#3A2A1A', bg: i === 0 || i === 6 ? SKIN_SH : SKIN, bold: true }))
+  return { above: [rays, dome, face], left: [], right: [] }
+}
+
+// ---------------------------------------------------------------- Rechering: perlimpinpin powder
+
+const POWDER = ['#FFD6F5', '#E8C8FF', '#FFF1B8', '#C8F1FF', '#FFFFFF']
+
+const rechering = (_: string, t: number): VerbFx => {
+  const W = 32
+  const H = 3
+  const rows = Array.from({ length: H }, () => blank(W))
+  // The powder falls in a glittering drizzle, each grain at its own pace.
+  for (let x = 2; x < W; x++) {
+    if (noise(x, 3) > 0.6) continue
+    const p = (t * (0.35 + noise(x, 1) * 0.5) + noise(x, 2)) % 1
+    const y = Math.floor(p * H)
+    const tw = wave(t * (3 + noise(x, 4) * 4) + noise(x, 5) * 6.28)
+    put(rows[y], x + Math.round(Math.sin(t * 1.3 + x) * 0.6), {
+      ch: pickOf(['·', '˚', '⋆', '✧', '✦'], noise(x, 6) * 0.6 + tw * 0.4),
+      fg: mix('#2A2448', pickOf(POWDER, noise(x, 7)), (0.4 + 0.6 * tw) * (1 - p * 0.4)),
+    })
+  }
+  // Now and then, the name of the powder, in gold.
+  const ct = t % 8
+  const label = '« poudre de perlimpinpin »'
+  putStr(rows[0], 4, label, i => {
+    const age = ct - 1 - i / 18
+    if (age < 0 || ct > 6.5) return null
+    return { fg: mix(mix('#2A2448', '#FFD86B', ease(age / 0.4)), '#2A2448', ease((ct - 5.9) / 0.6)), italic: true }
+  })
+  putEmoji(rows[0], 0, '✨')
+  return { above: rows, left: [], right: [] }
+}
+
+// ---------------------------------------------------------------- Baddiesing: lips, nails, hearts
+
+const baddiesing = (_: string, t: number): VerbFx => {
+  const beat = Math.floor(t * 2.5) % 2
+  const heart: Cell = { ch: wave(t * 9) > 0.5 ? '♥' : '♡', fg: mix('#FF4FA3', '#FFC2E0', wave(t * 9)), bold: true }
+  return {
+    above: [],
+    left: beat ? [...emoji('💋'), { ch: ' ' }] : [{ ch: ' ' }, { ch: ' ' }, { ch: ' ' }],
+    right: [{ ch: ' ' }, ...(beat ? [{ ch: ' ' }, { ch: ' ' }] : emoji('💅🏼')), { ch: ' ' }, heart],
+  }
+}
+
+// ---------------------------------------------------------------- Top2-ing and Cappucining: the spawner
+
+const CAGE = '#4A515B'
+
+/** A monster spawner, three rows from y0: a dark cage with flames spinning inside. */
+const drawCage = (rows: Row[], y0: number, t: number, heat: number): void => {
+  ;['┏━┳━┳━┓', '┃ ╋ ╋ ┃', '┗━┻━┻━┛'].forEach((s, dy) =>
+    putStr(rows[y0 + dy], 0, s, () => ({ fg: mix(CAGE, '#FFFFFF', heat * 0.7), bold: heat > 0.5 })))
+  for (const x of [1, 3, 5]) {
+    const n = noise(x, Math.floor(t * 12))
+    put(rows[y0 + 1], x, { ch: pickOf(['˄', '^', '*', '✦'], n), fg: pickOf(FLAME, 0.3 + n * 0.4 + heat * 0.3), bold: true })
+  }
+}
+
+/** Dust running from the cage to where the monster appears. */
+const spawnStream = (row: Row | undefined, from: number, to: number, t: number): void => {
+  for (let x = from; x < to; x++) {
+    const k = wave((x - t * 30) * 0.9)
+    if (k > 0.55) put(row, x, { ch: k > 0.85 ? '∙' : '·', fg: mix('#3A3020', '#E7E2F5', k) })
+  }
+}
+
+const CREEPER = ['........', '........', '.XX..XX.', '.XX..XX.', '...XX...', '..XXXX..', '..XXXX..', '..X..X..']
+const CREEPER_GREEN = ['#2E7D32', '#3E8E41', '#4CAF50', '#5DBB4C', '#6CC644']
+
+const top2ing = (_: string, t: number): VerbFx => {
+  const W = 34
+  const rows = Array.from({ length: 4 }, () => blank(W))
+  const st = t % 7
+  const heat = st < 1 ? st * 0.5 : gauss(st - 1, 0.12)
+  drawCage(rows, 1, t, heat)
+  const MX = 9 // the creeper's left column
+
+  // The creeper: appears pixel by pixel, idles, swells white while hissing, then blows up.
+  const shown = st < 1 ? 0 : clamp01((st - 1) / 0.8)
+  if (st >= 1 && st < 1.8) spawnStream(rows[2], 7, MX, t)
+  const swell = st >= 3 && st < 5 ? wave(t * (10 + (st - 3) * 12)) * ease((st - 3) / 2) : 0
+  if (st >= 1 && st < 5) {
+    for (let r = 0; r < 4; r++) {
+      for (let x = 0; x < 8; x++) {
+        const px = (y: number): string | null => {
+          if (noise(x * 8 + y, 55) >= shown) return null
+          const face = CREEPER[y]![x] === 'X'
+          return mix(face ? '#101010' : pickOf(CREEPER_GREEN, noise(x * 8 + y, 77)), WHITE, swell * (face ? 0.35 : 0.8))
+        }
+        const top = px(r * 2)
+        const bot = px(r * 2 + 1)
+        if (top && bot) put(rows[r], MX + x, { ch: '▀', fg: top, bg: bot })
+        else if (top) put(rows[r], MX + x, { ch: '▀', fg: top })
+        else if (bot) put(rows[r], MX + x, { ch: '▄', fg: bot })
+      }
+    }
+  }
+  if (st >= 3 && st < 5) {
+    putStr(rows[2], 19, 'sssSSSSS…', i => {
+      const age = st - 3 - i * 0.18
+      return age < 0 ? null : { fg: mix('#4CAF50', WHITE, swell), bold: i > 2 }
+    })
+  }
+
+  // BOOM: a ball of fire opening from the creeper, then smoke.
+  const ba = st - 5
+  if (ba >= 0 && ba < 1.4) {
+    const cx = MX + 3.5
+    for (let r = 0; r < 4; r++) {
+      for (let x = 7; x < 26; x++) {
+        const d = Math.hypot((x - cx) / 2, r - 1.5)
+        const k = gauss(d - ba * 7, 0.9) * (1 - ba / 1.4)
+        if (k > 0.08 && noise(x * 5 + r, 9) < 0.8) {
+          put(rows[r], x, { ch: k > 0.6 ? '✸' : k > 0.35 ? '✹' : k > 0.18 ? '*' : '·', fg: mix(pickOf(FLAME, 1 - k), WHITE, k > 0.75 ? 0.6 : 0), bold: true })
+        }
+      }
+    }
+    putStr(rows[1], 27, 'BOOM !', () => ({ fg: mix('#FFFFFF', '#F97316', ba / 1.4), bold: true }))
+    putEmoji(rows[2], 28, '💥')
+  }
+  return { above: rows, left: [], right: [] }
+}
+
+const cappucining = (_: string, t: number): VerbFx => {
+  const W = 38
+  const rows = Array.from({ length: 3 }, () => blank(W))
+  const st = t % 4.5
+  const heat = st < 0.6 ? st * 0.7 : gauss(st - 0.6, 0.12)
+  drawCage(rows, 0, t, heat)
+  // A cappuccino pops out of the spawner, slides out, introduces itself, and vanishes in a puff.
+  const out = st >= 0.6 && st < 3.8
+  const cupX = 8 + 2 * ease((st - 0.6) / 0.6)
+  if (st >= 0.6 && st < 1.2) spawnStream(rows[1], 7, Math.round(cupX), t)
+  if (st >= 3.8) {
+    for (let k = 0; k < 5; k++) {
+      put(rows[k % 3], 9 + k, { ch: k % 2 ? '˚' : '∙', fg: mix('#C8C8C8', '#2A2A2A', (st - 3.8) / 0.7) })
+    }
+  }
+  putStr(rows[1], 13, 'Cappuccino Assassino !', i => {
+    const age = st - 1.2 - i / 20
+    if (age < 0) return null
+    return { fg: mix(mix('#2A2A2A', '#E8C9A0', ease(age / 0.3)), '#2A2A2A', ease((st - 3.6) / 0.6)), italic: true, bold: true }
+  })
+  if (out) {
+    putEmoji(rows[1], cupX, '☕')
+    if (st > 2.4) putEmoji(rows[0], 13 + 23, '🔪')
+  }
+  return { above: rows, left: [], right: [] }
+}
+
+const VERB_FX: Record<string, (verb: string, t: number) => VerbFx> = {
+  Dobraziling: dobraziling,
+  Tikitaking: tikitaking,
+  Toutoutatating: toutoutatating,
+  'Big-goleming': bigGoleming,
+  'Patrick-brueling': patrickBrueling,
+  'Gros-dogging': grosDogging,
+  Tictacing: tictacing,
+  CraneChauveQuiReflecting: craneChauve,
+  Rechering: rechering,
+  Baddiesing: baddiesing,
+  'Top2-ing': top2ing,
+  Cappucining: cappucining,
+}
+
+/** The verbs that bring their own animation. */
+export const FX_VERBS = Object.keys(VERB_FX)
+
+/** A verb's own extras at time t (seconds), or null if it has none. */
+export const verbFx = (verb: string, t: number): VerbFx | null => VERB_FX[verb]?.(verb, t) ?? null

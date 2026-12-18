@@ -22,6 +22,11 @@ export type Rarity = {
    * verb for the turn (the original list), only dressed in its color.
    */
   verbs: string[]
+  /**
+   * Chance (0..1) that a pull of this rarity still keeps Claude Code's own verb
+   * although it has exclusive verbs. Absent: always an exclusive verb.
+   */
+  keepsOriginal?: number
 }
 
 export const RARITIES: Rarity[] = [
@@ -43,7 +48,12 @@ export const RARITIES: Rarity[] = [
     glow: '#A8CCFF',
     animation: 'pulse',
     glyphs: ['◐', '◓', '◑', '◒'],
-    verbs: [],
+    // Half the time Claude Code's own verb, half the time one of these.
+    keepsOriginal: 0.5,
+    verbs: [
+      'Petetonseuming', 'Roro-ing', 'Evanning', 'Marchouing', 'Tracassing', 'Gluciding',
+      'Al-Arabia-ing',
+    ],
   },
   {
     id: 'super-rare',
@@ -53,7 +63,11 @@ export const RARITIES: Rarity[] = [
     glow: '#E2CCFF',
     animation: 'wave',
     glyphs: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
-    verbs: [],
+    keepsOriginal: 0.5,
+    verbs: [
+      'Valdinguing', 'Tunneling', 'Pistouilling', "Y'aLantiloping", 'Cédenlagerering',
+      'Neuilling', 'GrosBSing',
+    ],
   },
   {
     id: 'epic',
@@ -66,7 +80,8 @@ export const RARITIES: Rarity[] = [
     verbs: [
       'Thunderclapping', 'Stormbrewing', 'Hexcrafting', 'Wizardizing', 'Glitterbombing',
       'Spellslinging', 'Moonbaking', 'Wizzbanging', 'Baguetting', 'Bidouilling', 'Euhhhing',
-      'Gooning',
+      'Gooning', 'Fist-fucking', 'Gros-dogging', 'Tictacing', 'Big-zouking', 'Blobibloping',
+      'Toutoutatating',
     ],
   },
   {
@@ -80,7 +95,8 @@ export const RARITIES: Rarity[] = [
     verbs: [
       'Phoenixing', 'Krakenslapping', 'Unicornifying', 'Kazooing', 'Croissantifying',
       'Saperlipopetting', 'Sacrebleuing', 'Mythmaking', 'Carjacking', 'Oh-là-là-ing',
-      'Gold-spinning',
+      'Gold-spinning', 'ShinyDicking', 'Tikitaking', 'Patrick-brueling', 'ReineMemouning',
+      'Pussy-slayering', "BigBlackd'Avignoning",
     ],
   },
   {
@@ -93,7 +109,8 @@ export const RARITIES: Rarity[] = [
     glyphs: ['✺', '✹', '✸', '✷', '✶', '✷', '✸', '✹'],
     verbs: [
       'Big-Banging', 'Spaghettifying', 'Galaxifying', 'Cosmonauting', 'Blackholing',
-      'Supernovaing', 'Multiversing', 'Ratatouilling', 'Bouillabaissing',
+      'Supernovaing', 'Multiversing', 'Ratatouilling', 'Bouillabaissing', 'Cappucining',
+      'Tasty-crousting', 'Dobraziling', 'Winxing', 'Baddiesing',
     ],
   },
   {
@@ -106,7 +123,8 @@ export const RARITIES: Rarity[] = [
     glyphs: ['ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ', 'ᚲ', 'ᚷ', 'ᚹ'],
     verbs: [
       'Goleming', 'Fossilizing', 'Mammothing', 'Dinoburping', 'Menhiring', 'Néanderthaling',
-      'Troglodyting', 'Grandpapying', 'Pterodactyling', 'Rune-scribbling',
+      'Troglodyting', 'Grandpapying', 'Pterodactyling', 'Rune-scribbling', 'Big-goleming',
+      'Taichi-chuaning', 'Tigring', 'Carabistouilling',
     ],
   },
   {
@@ -119,7 +137,8 @@ export const RARITIES: Rarity[] = [
     glyphs: ['☼', '☀', '✺', '☀'],
     verbs: [
       'Alléluiaing', 'Haloing', 'Chérubinning', 'Miraculating', 'Nimbusing', 'Harpnoodling',
-      'Angelbonking', 'Paradising', 'Bénédictioning',
+      'Angelbonking', 'Paradising', 'Bénédictioning', 'Inshalla-ing', 'Wallahing',
+      'CraneChauveQuiReflecting',
     ],
   },
   {
@@ -132,7 +151,8 @@ export const RARITIES: Rarity[] = [
     glyphs: ['✛', '✜', '✢', '✣', '✤', '✥', '✤', '✣', '✢', '✜'],
     verbs: [
       'Top1-ing', 'Finalbossing', 'Kabooming', 'Turbowobbling', 'Mégakiffing',
-      'Pouetpouetting', 'Clowncarring', 'Gigabonking', 'Pie-launching',
+      'Pouetpouetting', 'Clowncarring', 'Gigabonking', 'Pie-launching', 'Top2-ing',
+      'Ragebaiting', 'Skibidi-toileting',
     ],
   },
   {
@@ -146,6 +166,7 @@ export const RARITIES: Rarity[] = [
     verbs: [
       'Fourth-wall-breaking', 'Nirvanaing', 'Karmakazooing', 'Zenitudeing',
       'Lâcher-prise-ing', 'Astralizing', 'Egodissolving', 'Ommmming', 'Thirdeyewinking',
+      'Rechering', 'LaPÔse-ing',
     ],
   },
   {
@@ -203,7 +224,7 @@ export const draw = (
       ticket -= r.weight
     }
   }
-  const verb = rarity.verbs.length === 0
+  const verb = rarity.verbs.length === 0 || (rarity.keepsOriginal !== undefined && random() < rarity.keepsOriginal)
     ? null
     : rarity.verbs[Math.floor(random() * rarity.verbs.length)] ?? rarity.verbs[0]!
 

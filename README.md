@@ -2,13 +2,13 @@
 
 Tirage aléatoire + animation + rareté des verbes Claude.
 
-Le mod **spinner-gacha** garde les verbes d'origine du spinner de Claude Code (« Sauteing… », « Cogitating… », « Clauding… ») et leur ajoute un système de rareté. À chaque prompt, une rareté est tirée au sort. Elle donne à la ligne du spinner sa couleur, son animation et son badge. À partir d'Epic, chaque rareté a en plus ses propres verbes exclusifs, dans le même style (mots-valises en *-ing* un peu clownesques, parfois franglais).
+Le mod **spinner-gacha** garde les verbes d'origine du spinner de Claude Code (« Sauteing… », « Cogitating… », « Clauding… ») et leur ajoute un système de rareté. À chaque prompt, une rareté est tirée au sort. Elle donne à la ligne du spinner sa couleur, son animation et son badge. À partir d'Epic, chaque rareté a en plus ses propres verbes exclusifs, dans le même style (mots-valises en *-ing* un peu clownesques, parfois franglais). Rare et Super Rare ont aussi les leurs, mais une fois sur deux seulement : l'autre fois, c'est le verbe d'origine. Certains verbes ont en plus leur propre animation (voir plus bas).
 
 | Rareté | Taux | Verbe | Couleur | Animation |
 |---|---|---|---|---|
 | Common | 54,44 % | d'origine | — | aucune : la ligne de Claude Code telle quelle |
-| Rare | 25 % | d'origine | bleu | le mot pulse entre deux tons |
-| Super Rare | 12 % | d'origine | violet | un reflet balaie les lettres |
+| Rare | 25 % | d'origine ou exclusif, 1 fois sur 2 (*Roro-ing*, *Tracassing*…) | bleu | le mot pulse entre deux tons |
+| Super Rare | 12 % | d'origine ou exclusif, 1 fois sur 2 (*Valdinguing*, *GrosBSing*…) | violet | un reflet balaie les lettres |
 | Epic | 5 % | exclusif (*Euhhhing*, *Baguetting*, *Gooning*…) | rose | reflet + étincelles ✦✧ |
 | Legendary | 2,5 % | exclusif (*Carjacking*, *Saperlipopetting*…) | or | scintillement doré, badge inversé, notification |
 | Mythic | 0,5 % | exclusif (*Spaghettifying*, *Ratatouilling*…) | arc-en-ciel | dégradé qui défile lettre par lettre, notification |
@@ -17,6 +17,27 @@ Le mod **spinner-gacha** garde les verbes d'origine du spinner de Claude Code (�
 | Ultime | 0,07 % | exclusif (*Top1-ing*, *Pouetpouetting*…) | néon cyan/magenta | surcharge néon : un scanner blanc glisse sur le mot, des faisceaux d'énergie l'alimentent, rails d'hyperespace au-dessus et en dessous, flash et onde de choc toutes les 4,6 s |
 | Transcendant | 0,03 % | exclusif (*Lâcher-prise-ing*, *Ommmming*…) | aurore | un rideau d'aurore boréale ondule lentement sur trois lignes au-dessus du mot (vert en bas, violet en haut, étoiles entre les rayons), le mot flotte dans un ruban d'aurore, un anneau de lumière s'ouvre depuis le centre |
 | **Fable de la Fontaine** | 0,01 % (1 sur 10 000) | un seul : *Once-Upon-A-Timing* | parchemin doré | manuscrit enluminé : la plume écrit le mot sur un parchemin (lettrine or sur rouge), l'encre sèche puis se dore, au-dessus, la fable se joue sur sept lignes : le Renard arrive au pied de l'arbre et flatte le Corbeau, qui chante ; le fromage tombe en arc avec une traînée dorée, le Renard l'attrape dans une gerbe d'étincelles, donne sa leçon et repart. Une morale s'écrit en dessous |
+
+## Les verbes animés
+
+Ces verbes ajoutent leur propre animation à celle de leur rareté, quelle qu'elle soit :
+
+| Verbe | Rareté | Animation |
+|---|---|---|
+| *Toutoutatating* | Epic | un ⚽ jongle au-dessus du mot, avec le compteur de jongles |
+| *Gros-dogging* | Epic | un 🐕 court chercher son 🦴, le ramène et aboie « Ouaf ! » |
+| *Tictacing* | Epic | une horloge 🕐 dont l'aiguille tourne, « tic », « tac » |
+| *Tikitaking* | Legendary | un écusson rayé bleu et grenat, et un ⚽ qui circule en passes courtes entre quatre joueurs |
+| *Patrick-brueling* | Legendary | 🧒 devant le mot, une main qui fait coucou 👋 et des notes ♪♫ après |
+| *Dobraziling* | Mythic | le drapeau du Brésil flotte au vent au-dessus du mot |
+| *Cappucining* | Mythic | un spawner fait apparaître un ☕ : « Cappuccino Assassino ! » 🔪, puis pouf |
+| *Baddiesing* | Mythic | 💋 et 💅🏼 qui clignotent en alternance, cœur qui bat |
+| *Big-goleming* | Ancestral | un 🪨 qui tremble, des rochers qui roulent au-dessus dans la poussière |
+| *CraneChauveQuiReflecting* | Divin | une tête chauve dont le crâne brille : le reflet glisse et projette des rayons |
+| *Top2-ing* | Ultime | un spawner fait apparaître un creeper pixel par pixel ; il siffle « sssSSS… », clignote en blanc, puis BOOM 💥 |
+| *Rechering* | Transcendant | une pluie scintillante de poudre de perlimpinpin ✨ au-dessus du mot |
+
+Elles s'ajoutent au-dessus de la ligne ou de part et d'autre du mot, et se définissent dans [`hooks/fx.ts`](hooks/fx.ts) (`VERB_FX`).
 
 ## Installation
 
@@ -82,6 +103,7 @@ claude --plugin-dir ./claude-skill-Verbs-roulette
 ```
 node tools/preview.ts               # Ultime, Transcendant et Fable à tour de rôle
 node tools/preview.ts fable         # une seule : ultimate | transcendent | fable
+node tools/preview.ts verbs         # les verbes animés, l'un après l'autre
 ```
 
 Ctrl+C pour quitter. Il faut Node 23.6 ou plus récent.
@@ -100,7 +122,7 @@ hooks/
   hooks.json         point d'entrée
   register.tsx       tirage à chaque prompt, commande /gacha, prise en main du spinner
   spinner-line.tsx   la ligne animée (module Client)
-  fx.ts              les scènes d'Ultime, Transcendant et Fable
+  fx.ts              les scènes d'Ultime, Transcendant et Fable, et les animations des verbes
   rarity.ts          raretés, taux, couleurs, verbes exclusifs
 types/index.d.ts     contrat d'état du mod
 tests/gacha.test.tsx tests

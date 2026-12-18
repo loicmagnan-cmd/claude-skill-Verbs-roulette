@@ -1,7 +1,7 @@
 import type { ClientModule, RenderNode } from 'claude-code'
 
 import type { RarityId } from '../types'
-import { drawTop, isTopFx, runs, STILL_T } from './fx'
+import { drawTop, isTopFx, runs, STILL_T, verbFx, type Cell } from './fx'
 import { hsl, isBigPull, rarityOf } from './rarity'
 
 export type LineProps = {
@@ -73,29 +73,25 @@ const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
   const mode = MODE_LABEL[props.mode]
   const status = ` (${seconds}s${mode ? ` · ${mode}` : ''} · esc to interrupt)`
 
-  // Ultime, Transcendant and Fable de la Fontaine: three-row scenes on continuous time (fx.ts).
+  // Continuous time, for the top three's scenes and the verbs' own extras (fx.ts).
+  const t = still ? STILL_T : (local.frame * TICK_MS) / 1000
+  const deco = verbFx(props.verb, t)
+
+  const cells = (row: Cell[]): RenderNode[] =>
+    runs(row).map(c => (
+      <Text color={c.fg} backgroundColor={c.bg} italic={c.italic} dimColor={c.dim} weight={c.bold ? 'bold' : 'regular'}>
+        {c.ch}
+      </Text>
+    ))
+  const rowNode = (row: Cell[]): RenderNode => <Box flexDirection="row">{cells(row)}</Box>
+
+  // Ultime, Transcendant and Fable de la Fontaine: multi-row scenes, with the verb's extras above.
   if (isTopFx(rarity.id)) {
-    const t = still ? STILL_T : (local.frame * TICK_MS) / 1000
-    const rows = drawTop(rarity.id, props.verb, t, [{ ch: status, dim: true }])
-    return (
-      <Box flexDirection="column">
-        {rows.map(row => (
-          <Box flexDirection="row">
-            {runs(row).map(c => (
-              <Text
-                color={c.fg}
-                backgroundColor={c.bg}
-                italic={c.italic}
-                dimColor={c.dim}
-                weight={c.bold ? 'bold' : 'regular'}
-              >
-                {c.ch}
-              </Text>
-            ))}
-          </Box>
-        ))}
-      </Box>
-    )
+    const rows = [
+      ...(deco?.above ?? []),
+      ...drawTop(rarity.id, props.verb, t, [...(deco?.right ?? []), { ch: status, dim: true }]),
+    ]
+    return <Box flexDirection="column">{rows.map(rowNode)}</Box>
   }
 
   /** One letter: its color, and for the top tiers a background and a swapped character. */
@@ -196,8 +192,10 @@ const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
     <Box flexDirection="row">
       <Text color={anim === 'rainbow' ? badgeColor : rarity.color}>{glyph} </Text>
       {left}
+      {deco ? cells(deco.left) : null}
       {letters}
       <Text color={rarity.color}>…</Text>
+      {deco ? cells(deco.right) : null}
       {right}
       <Text dimColor>{status} </Text>
       <Text color={badgeColor} weight={isFancy || isTop ? 'bold' : 'regular'} inverse={isTop}>
@@ -206,7 +204,12 @@ const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
     </Box>
   )
 
-  return line
+  return deco && deco.above.length > 0 ? (
+    <Box flexDirection="column">
+      {deco.above.map(rowNode)}
+      {line}
+    </Box>
+  ) : line
 }
 
 export default SpinnerLine

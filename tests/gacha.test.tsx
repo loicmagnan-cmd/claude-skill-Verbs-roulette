@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { drawTop, runs } from '../hooks/fx'
+import { drawTop, FX_VERBS, runs, verbFx } from '../hooks/fx'
 import { RARITIES, TOTAL_WEIGHT, draw, rarityOf } from '../hooks/rarity'
 
 const SPINNER = {
@@ -139,4 +139,40 @@ test('/gacha force pins a rarity for the session', async ($, on) => {
   await $.command.run({ command: 'gacha', args: 'force off' } as never)
   expect(JSON.stringify(await $.command.run({ command: 'gacha', args: '' } as never))).not.toContain('Forced')
   expect(draw(() => 0, 'fable').verb).toBe('Once-Upon-A-Timing')
+})
+
+test('the new verbs are spread from Rare to Transcendant, Rare and Super Rare keeping half the originals', async () => {
+  const all = RARITIES.flatMap(r => r.verbs)
+  expect(new Set(all).size).toBe(all.length)
+  for (const id of ['rare', 'super-rare'] as const) {
+    expect(rarityOf(id).verbs.length > 0).toBe(true)
+    expect(draw(() => 0.3, id).verb).toBe(null)
+    expect(typeof draw(() => 0.7, id).verb).toBe('string')
+  }
+  expect(rarityOf('common').verbs.length).toBe(0)
+})
+
+test('every animated verb belongs to a rarity and draws steady, well-formed rows', async () => {
+  for (const verb of FX_VERBS) {
+    expect(RARITIES.some(r => r.verbs.includes(verb))).toBe(true)
+    const rights = new Set<number>()
+    const heights = new Set<number>()
+    for (let t = 0; t < 20; t += 0.23) {
+      const fx = verbFx(verb, t)!
+      heights.add(fx.above.length)
+      rights.add(fx.right.length) // an emoji is two cells, its second empty
+      for (const row of [...fx.above, fx.left, fx.right]) {
+        for (const c of row) {
+          for (const color of [c.fg, c.bg]) {
+            if (color !== undefined) expect(/^#[0-9a-f]{6}$/i.test(color)).toBe(true)
+          }
+        }
+      }
+      for (const row of fx.above) expect(row.length).toBe(fx.above[0]!.length)
+    }
+    // The line never jumps: as many rows, and as wide a right side, at every t.
+    expect(heights.size).toBe(1)
+    expect(rights.size).toBe(1)
+  }
+  expect(verbFx('Sauteing', 1)).toBe(null)
 })

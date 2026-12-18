@@ -4,10 +4,12 @@
  *
  *   node tools/preview.ts               the three in turn, 16 s each
  *   node tools/preview.ts ultimate      one only (ultimate | transcendent | fable)
+ *   node tools/preview.ts verbs         the verbs with their own animation, 8 s each
  *
  * Ctrl+C to quit. Needs a terminal with 24-bit color (Windows Terminal, recent CMD).
  */
-import { drawTop, runs, type Cell, type TopId } from '../hooks/fx.ts'
+import { drawTop, FX_VERBS, isTopFx, runs, verbFx, type Cell, type Row, type TopId } from '../hooks/fx.ts'
+import { RARITIES } from '../hooks/rarity.ts'
 
 const VERBS: Record<TopId, string[]> = {
   ultimate: ['Pouetpouetting', 'Finalbossing', 'Turbowobbling'],
@@ -16,7 +18,7 @@ const VERBS: Record<TopId, string[]> = {
 }
 const LABEL: Record<TopId, string> = { ultimate: 'Ultime', transcendent: 'Transcendant', fable: 'Fable de la Fontaine' }
 
-const arg = process.argv[2] as TopId | undefined
+const arg = process.argv[2] as TopId | 'verbs' | undefined
 const order: TopId[] = arg && arg in VERBS ? [arg] : ['ultimate', 'transcendent', 'fable']
 const SLOT = 16
 
@@ -44,8 +46,37 @@ const quit = () => {
 }
 process.on('SIGINT', quit)
 
+/** One verb with its own animation, on its rarity's line (the lower rarities' animation left out). */
+const verbFrame = (t: number): { title: string; rows: Row[] } => {
+  const slot = Math.floor(t / 8)
+  const verb = FX_VERBS[slot % FX_VERBS.length]!
+  const rarity = RARITIES.find(r => r.verbs.includes(verb))!
+  const lt = t % 8
+  const fx = verbFx(verb, lt)!
+  const tail: Cell[] = [{ ch: ` (${Math.floor(lt) + 3}s · thinking · esc to interrupt)`, dim: true }]
+  const rows = isTopFx(rarity.id)
+    ? [...fx.above, ...drawTop(rarity.id, verb, lt, [...fx.right, ...tail])]
+    : [...fx.above, [
+        { ch: `${rarity.glyphs[Math.floor(lt * 6) % rarity.glyphs.length]} `, fg: rarity.color },
+        ...fx.left,
+        { ch: `${verb}…`, fg: rarity.color, bold: true },
+        ...fx.right,
+        ...tail,
+        { ch: ' ' },
+        { ch: ` ${rarity.label.toUpperCase()} `, fg: '#000000', bg: rarity.color, bold: true },
+      ]]
+  return { title: `${verb} (${rarity.label})`, rows }
+}
+
 setInterval(() => {
   const t = (Date.now() - start) / 1000
+  if (arg === 'verbs') {
+    const { title, rows } = verbFrame(t)
+    let frame = `\x1b[H\x1b[0m\n  \x1b[2m${title} — Ctrl+C pour quitter\x1b[0m\x1b[K\n\n`
+    for (const row of rows) frame += '  ' + runs(row).map(ansi).join('') + '\x1b[0m\x1b[K\n'
+    out.write(frame + '\x1b[J')
+    return
+  }
   const slot = Math.floor(t / SLOT)
   const id = order[slot % order.length]!
   const verbs = VERBS[id]
