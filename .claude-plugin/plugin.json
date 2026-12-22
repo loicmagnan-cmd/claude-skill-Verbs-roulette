@@ -1,6 +1,6 @@
 {
   "name": "spinner-gacha",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Claude Code's spinner verbs with a gacha rarity system (Common to Fable de la Fontaine): each prompt rolls a rarity with its own color, animation and exclusive verbs",
   "author": { "name": "loicmagnan-cmd" },
   "homepage": "https://github.com/loicmagnan-cmd/claude-skill-Verbs-roulette",
@@ -15,6 +15,13 @@
       "description": "always: the gacha runs in every session. session: it stays off until you type /gacha on, and only for that session.",
       "options": ["always", "session"],
       "default": "always"
+    },
+    "updates": {
+      "type": "string",
+      "title": "Updates",
+      "description": "At launch, when a newer version is on GitHub. ask: offer it. auto: install it without asking. off: never look.",
+      "options": ["ask", "auto", "off"],
+      "default": "ask"
     }
   }
 }

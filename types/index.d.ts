@@ -16,6 +16,8 @@ declare module 'claude-code' {
       isOn: boolean | null
       /** A rarity /gacha force pinned for this session's pulls (null: a fair draw). */
       forced: RarityId | null
+      /** The version already offered in this session (null: none), so a reload does not ask again. */
+      updateOffered: string | null
     }
   }
 }

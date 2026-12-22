@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { RarityId, Roll } from '../types'
 import { RARITIES, draw, findRarity, isBigPull, oddsLabel, rarityOf } from './rarity'
+import { updateAtLaunch, updateNow, type UpdateMode } from './update'
 
 // Bump the tag if Roll's fields change: an older stored value is then ignored.
 const roll = atom({ plugin: 'spinner-gacha', key: 'roll' } as const, null, { shape: 'roll-2' })
@@ -26,15 +27,20 @@ const isOn = async ($: EngineInterface, byDefault: boolean): Promise<boolean> =>
 export const register: Register = (on, options) => {
   // "always": on in every session. "session": off until /gacha on, for that session only.
   const byDefault = options.activation !== 'session'
+  const updates: UpdateMode = options.updates === 'auto' || options.updates === 'off' ? options.updates : 'ask'
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'gacha',
-      description: 'Spinner gacha: drop rates and pulls; /gacha on|off, /gacha force <rarity>|off for this session',
-      argumentHint: '[on|off|force <rarity>|force off]',
+      description: 'Spinner gacha: drop rates and pulls; /gacha on|off, /gacha force <rarity>|off for this session; /gacha update',
+      argumentHint: '[on|off|force <rarity>|force off|update]',
     })
 
-    return next(e)
+    const started = await next(e)
+    // Not awaited: the session never waits on GitHub or on the answer.
+    if (e.isInteractive) void updateAtLaunch($, updates)
+
+    return started
   })
 
   // Every prompt draws a rarity (and, for the rarest, an exclusive verb).
@@ -65,6 +71,9 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'gacha' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
+    if (arg === 'update') {
+      return { text: await updateNow($) }
+    }
     if (arg === 'force' || arg.startsWith('force ')) {
       const name = arg.slice(5).trim()
       if (name === 'off' || name === '') {

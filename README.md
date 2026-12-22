@@ -72,10 +72,28 @@ git clone https://github.com/loicmagnan-cmd/claude-skill-Verbs-roulette.git
 claude --plugin-dir ./claude-skill-Verbs-roulette
 ```
 
-### Mettre à jour / désinstaller
+### Mises à jour
+
+À chaque lancement de Claude Code, le mod regarde si une version plus récente est publiée sur ce dépôt. L'option **Updates** (à l'installation, puis dans `/config`) décide de la suite :
+
+- `ask` (par défaut) : il te propose la mise à jour : *Mettre à jour*, *Plus tard* ou *Ignorer cette version*.
+- `auto` : il l'installe sans demander.
+- `off` : il ne regarde jamais.
+
+Une fois la mise à jour installée, tape `/reload-plugins` pour l'activer tout de suite, sinon elle le sera au prochain lancement. `/gacha update` cherche et installe à la demande.
+
+Le mod télécharge seulement le `plugin.json` public du dépôt pour comparer les versions. L'installation passe par les commandes de Claude Code. Rien n'est vérifié en session non interactive (`claude -p`), ni si `DISABLE_AUTOUPDATER`, `DISABLE_UPDATES` ou `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` est défini.
+
+**Si tu as une version antérieure à la 0.7.0**, elle ne sait pas encore se mettre à jour. Fais-le une dernière fois à la main, dans un shell :
 
 ```
-/plugin marketplace update verbs-roulette
+claude plugin marketplace update verbs-roulette
+claude plugin update spinner-gacha@verbs-roulette
+```
+
+### Désinstaller
+
+```
 /plugin uninstall spinner-gacha
 ```
 
@@ -88,6 +106,7 @@ claude --plugin-dir ./claude-skill-Verbs-roulette
 | `/gacha off` | le coupe pour cette session : le spinner d'origine revient |
 | `/gacha force <rareté>` | chaque prompt de la session tire cette rareté (ex. `/gacha force fable`, `ultimate`, `transcendent`), sans compter dans les stats |
 | `/gacha force off` | retour au tirage normal |
+| `/gacha update` | cherche une nouvelle version et l'installe |
 
 ## Bon à savoir
 
@@ -124,6 +143,7 @@ hooks/
   spinner-line.tsx   la ligne animée (module Client)
   fx.ts              les scènes d'Ancestral, Ultime, Transcendant et Fable, et les animations des verbes
   rarity.ts          raretés, taux, couleurs, verbes exclusifs
+  update.ts          recherche et installation des mises à jour
 types/index.d.ts     contrat d'état du mod
 tests/gacha.test.tsx tests
 tools/preview.ts     aperçu des scènes et des verbes animés dans le terminal
@@ -136,6 +156,8 @@ claude plugin validate .
 claude plugin test .
 claude --plugin-dir .    # lance une session avec le mod chargé depuis ce dossier
 ```
+
+Pour publier une mise à jour, augmente `version` dans `.claude-plugin/plugin.json` et pousse sur `main`. Sans nouveau numéro de version, les utilisateurs ne reçoivent rien.
 
 ## Licence
 

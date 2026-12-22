@@ -3,6 +3,7 @@ import type { On } from 'claude-code'
 
 import { drawTop, FX_VERBS, runs, verbFx } from '../hooks/fx'
 import { RARITIES, TOTAL_WEIGHT, draw, rarityOf } from '../hooks/rarity'
+import { installedAs, isNewer } from '../hooks/update'
 
 const SPINNER = {
   plugin: 'spinner-gacha',
@@ -187,4 +188,21 @@ test('every animated verb belongs to a rarity and draws steady, well-formed rows
     expect(rights.size).toBe(1)
   }
   expect(verbFx('Sauteing', 1)).toBe(null)
+})
+
+test('only a later, well-formed version counts as an update', async () => {
+  expect(isNewer('0.7.0', '0.6.0')).toBe(true)
+  expect(isNewer('0.10.0', '0.9.9')).toBe(true)
+  expect(isNewer('1.0.0', '0.99.99')).toBe(true)
+  for (const published of ['0.6.0', '0.5.9', '0.7', 'latest', '0.7.0; rm', undefined, null]) {
+    expect(isNewer(published, '0.6.0')).toBe(false)
+  }
+})
+
+test('only a copy Claude Code installed updates itself, never a working folder', async ($, on) => {
+  expect(installedAs('C:\\Users\\a\\.claude\\plugins\\cache\\verbs-roulette\\spinner-gacha\\0.6.0')).toEqual({ marketplace: 'verbs-roulette', plugin: 'spinner-gacha' })
+  expect(installedAs('/home/a/.claude/plugins/cache/verbs-roulette/spinner-gacha/0.6.0/')).toEqual({ marketplace: 'verbs-roulette', plugin: 'spinner-gacha' })
+  expect(installedAs('/home/a/src/claude-skill-Verbs-roulette')).toBe(null)
+  stubEngine(on)
+  expect(JSON.stringify(await $.command.run({ command: 'gacha', args: 'update' } as never))).toContain('git pull')
 })
