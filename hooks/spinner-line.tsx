@@ -34,19 +34,6 @@ const elapsedSeconds = (startedAt: number, local: Local): number => {
   return Math.floor((local.frame * TICK_MS) / 1000)
 }
 
-/** Deterministic noise in 0..1 for (letter, frame): the same frame always draws the same. */
-const noise = (i: number, f: number): number => {
-  let h = (i * 374_761_393 + f * 668_265_263) | 0
-  h = Math.imul(h ^ (h >>> 13), 1_274_126_177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4_294_967_296
-}
-
-const pick = <T,>(list: T[], x: number): T => list[Math.floor(x * list.length) % list.length]!
-
-const FIRE = ['#7A2E0E', '#C2410C', '#EA580C', '#F97316', '#FB923C', '#FBBF24', '#FDE68A']
-const EMBERS = [' ', '˙', '·', '•', '*', '⁂', '˚']
-
-
 const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
   const { Box, Text } = surface.elements
 
@@ -73,7 +60,7 @@ const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
   const mode = MODE_LABEL[props.mode]
   const status = ` (${seconds}s${mode ? ` · ${mode}` : ''} · esc to interrupt)`
 
-  // Continuous time, for the top three's scenes and the verbs' own extras (fx.ts).
+  // Continuous time, for the multi-row scenes and the verbs' own extras (fx.ts).
   const t = still ? STILL_T : (local.frame * TICK_MS) / 1000
   const deco = verbFx(props.verb, t)
 
@@ -85,11 +72,11 @@ const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
     ))
   const rowNode = (row: Cell[]): RenderNode => <Box flexDirection="row">{cells(row)}</Box>
 
-  // Ultime, Transcendant and Fable de la Fontaine: multi-row scenes, with the verb's extras above.
+  // Ancestral, Ultime, Transcendant and Fable de la Fontaine: multi-row scenes, with the verb's extras above.
   if (isTopFx(rarity.id)) {
     const rows = [
       ...(deco?.above ?? []),
-      ...drawTop(rarity.id, props.verb, t, [...(deco?.right ?? []), { ch: status, dim: true }]),
+      ...drawTop(rarity.id, props.verb, t, [...(deco?.right ?? []), { ch: status, dim: true }], deco?.left),
     ]
     return <Box flexDirection="column">{rows.map(rowNode)}</Box>
   }
@@ -115,13 +102,6 @@ const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
       }
       case 'rainbow':
         return { ch: c, color: hsl((i * 24 + f * 18) % 360, 1, 0.62) }
-
-      case 'ember': {
-        // Every letter flickers like a coal; now and then one flares white-hot.
-        const x = noise(i, Math.floor(f / 2))
-        const flare = noise(i + 97, Math.floor(f / 3)) > 0.93
-        return { ch: c, color: flare ? '#FFF7D6' : pick(FIRE, 0.25 + x * 0.75) }
-      }
 
       case 'halo': {
         // Rings of light open from the middle of the word, gold on white.
@@ -158,15 +138,6 @@ const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
       case 'gold':
       case 'rainbow':
         return [<Text color={rarity.glow}>{spark(0)} </Text>, <Text color={rarity.glow}> {spark(2)}</Text>]
-      case 'ember': {
-        // Sparks rising off the fire.
-        const e = (k: number) => pick(EMBERS, noise(k, Math.floor(f / 2)))
-        const col = (k: number) => pick(FIRE, 0.5 + noise(k + 5, Math.floor(f / 2)) * 0.5)
-        return [
-          <Text color={col(1)}>{e(1)}{e(2)} </Text>,
-          <Text color={col(3)}> {e(3)}{e(4)}</Text>,
-        ]
-      }
       case 'halo': {
         const wing = Math.floor(f / 5) % 2 === 0
         return [
@@ -183,9 +154,7 @@ const SpinnerLine: ClientModule<LineProps, Local> = (props, surface) => {
   const isFancy = left !== null
   const isTop = isBigPull(rarity.id)
   const badgeColor =
-    anim === 'rainbow' ? hsl((f * 18) % 360, 1, 0.6)
-    : anim === 'ember' ? pick(FIRE, 0.4 + noise(7, Math.floor(f / 3)) * 0.6)
-    : rarity.color
+    anim === 'rainbow' ? hsl((f * 18) % 360, 1, 0.6) : rarity.color
   const badgeText = ` ${rarity.label.toUpperCase()} `
 
   const line = (

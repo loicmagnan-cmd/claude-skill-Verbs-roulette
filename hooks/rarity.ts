@@ -2,9 +2,9 @@ import type { RarityId } from '../types'
 
 export type Animation =
   | 'none' | 'pulse' | 'wave' | 'sparkle' | 'gold' | 'rainbow'
-  | 'ember' | 'halo'
-  /** The top three: three-row scenes drawn by fx.ts. */
-  | 'neon' | 'aurora' | 'fable'
+  | 'halo'
+  /** Multi-row scenes drawn by fx.ts. */
+  | 'dragon' | 'neon' | 'aurora' | 'fable'
 
 export type Rarity = {
   id: RarityId
@@ -119,7 +119,7 @@ export const RARITIES: Rarity[] = [
     weight: 30,
     color: '#C2410C',
     glow: '#FBBF24',
-    animation: 'ember',
+    animation: 'dragon',
     glyphs: ['ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ', 'ᚲ', 'ᚷ', 'ᚹ'],
     verbs: [
       'Goleming', 'Fossilizing', 'Mammothing', 'Dinoburping', 'Menhiring', 'Néanderthaling',

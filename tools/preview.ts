@@ -1,9 +1,9 @@
 /**
- * Plays the three top rarities' spinner lines in this terminal, outside
+ * Plays the multi-row rarities' spinner lines in this terminal, outside
  * Claude Code, to see them without waiting 1 in 10 000 prompts.
  *
- *   node tools/preview.ts               the three in turn, 16 s each
- *   node tools/preview.ts ultimate      one only (ultimate | transcendent | fable)
+ *   node tools/preview.ts               the four in turn, 16 s each
+ *   node tools/preview.ts ultimate      one only (ancestral | ultimate | transcendent | fable)
  *   node tools/preview.ts verbs         the verbs with their own animation, 8 s each
  *
  * Ctrl+C to quit. Needs a terminal with 24-bit color (Windows Terminal, recent CMD).
@@ -12,14 +12,15 @@ import { drawTop, FX_VERBS, isTopFx, runs, verbFx, type Cell, type Row, type Top
 import { RARITIES } from '../hooks/rarity.ts'
 
 const VERBS: Record<TopId, string[]> = {
+  ancestral: ['Mammothing', 'Dinoburping', 'Rune-scribbling'],
   ultimate: ['Pouetpouetting', 'Finalbossing', 'Turbowobbling'],
   transcendent: ['Lâcher-prise-ing', 'Ommmming', 'Fourth-wall-breaking'],
   fable: ['Once-Upon-A-Timing'],
 }
-const LABEL: Record<TopId, string> = { ultimate: 'Ultime', transcendent: 'Transcendant', fable: 'Fable de la Fontaine' }
+const LABEL: Record<TopId, string> = { ancestral: 'Ancestral', ultimate: 'Ultime', transcendent: 'Transcendant', fable: 'Fable de la Fontaine' }
 
 const arg = process.argv[2] as TopId | 'verbs' | undefined
-const order: TopId[] = arg && arg in VERBS ? [arg] : ['ultimate', 'transcendent', 'fable']
+const order: TopId[] = arg && arg in VERBS ? [arg] : ['ancestral', 'ultimate', 'transcendent', 'fable']
 const SLOT = 16
 
 const rgb = (hex: string) => {
@@ -55,7 +56,7 @@ const verbFrame = (t: number): { title: string; rows: Row[] } => {
   const fx = verbFx(verb, lt)!
   const tail: Cell[] = [{ ch: ` (${Math.floor(lt) + 3}s · thinking · esc to interrupt)`, dim: true }]
   const rows = isTopFx(rarity.id)
-    ? [...fx.above, ...drawTop(rarity.id, verb, lt, [...fx.right, ...tail])]
+    ? [...fx.above, ...drawTop(rarity.id, verb, lt, [...fx.right, ...tail], fx.left)]
     : [...fx.above, [
         { ch: `${rarity.glyphs[Math.floor(lt * 6) % rarity.glyphs.length]} `, fg: rarity.color },
         ...fx.left,

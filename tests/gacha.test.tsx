@@ -102,19 +102,20 @@ test('/gacha lists every rarity with a readable rate', async ($, on) => {
   expect(out).toContain('0.010 %')
 })
 
-test('the top three draw three steady rows at any time', async () => {
-  for (const id of ['ultimate', 'transcendent', 'fable'] as const) {
+test('the scene rarities draw steady rows at any time', async () => {
+  for (const id of ['ancestral', 'ultimate', 'transcendent', 'fable'] as const) {
     const verb = rarityOf(id).verbs[0]!
     const widths = new Set<number>()
     for (let t = 0; t < 30; t += 0.37) {
       const rows = drawTop(id, verb, t, [{ ch: ' (3s · esc to interrupt)', dim: true }])
-      expect(rows.length).toBe(id === 'fable' ? 9 : id === 'transcendent' ? 4 : 3)
+      expect(rows.length).toBe(id === 'fable' || id === 'ancestral' ? 9 : id === 'transcendent' ? 4 : 3)
       // The word's row (the one with the badge) never changes width, so the line does not jitter.
       const main = rows.find(r => r.some(c => c.ch === ' ' && c.bg !== undefined && c.bold))!
       widths.add(main.reduce((w, c) => w + Array.from(c.ch).length, 0))
       // Every scene row keeps its width too (an emoji counts two cells, its second left empty).
       for (const row of rows.slice(0, -2)) {
         if (id === 'fable') expect(row.length).toBe(46)
+        if (id === 'ancestral') expect(row.length).toBe(60)
       }
       for (const row of rows) {
         expect(runs(row).length < 120).toBe(true)
@@ -127,6 +128,17 @@ test('the top three draw three steady rows at any time', async () => {
     }
     expect(widths.size).toBe(1)
   }
+})
+
+test("the dragon's fire crashes on the word, which then cools", async () => {
+  const wordAt = (t: number) => drawTop('ancestral', 'Goleming', t, []).at(-1)!.slice(5, 13)
+  expect(wordAt(1).map(c => c.ch).join('')).toBe('Goleming')
+  expect(wordAt(1).every(c => c.bg === undefined)).toBe(true)
+  expect(wordAt(3.5).every(c => c.bg !== undefined)).toBe(true)
+  expect(wordAt(10.5).every(c => c.bg === undefined)).toBe(true)
+  // A verb's own cells (Big-goleming's rock) stand before the word.
+  const row = drawTop('ancestral', 'Goleming', 1, [], [{ ch: '#' }]).at(-1)!
+  expect(row.slice(5, 14).map(c => c.ch).join('')).toBe('#Goleming')
 })
 
 test('/gacha force pins a rarity for the session', async ($, on) => {

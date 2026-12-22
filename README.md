@@ -12,7 +12,7 @@ Le mod **spinner-gacha** garde les verbes d'origine du spinner de Claude Code (�
 | Epic | 5 % | exclusif (*Euhhhing*, *Baguetting*, *Gooning*…) | rose | reflet + étincelles ✦✧ |
 | Legendary | 2,5 % | exclusif (*Carjacking*, *Saperlipopetting*…) | or | scintillement doré, badge inversé, notification |
 | Mythic | 0,5 % | exclusif (*Spaghettifying*, *Ratatouilling*…) | arc-en-ciel | dégradé qui défile lettre par lettre, notification |
-| Ancestral | 0,3 % | exclusif (*Goleming*, *Néanderthaling*…) | braise | les lettres crépitent comme des charbons, runes ᚠᚢᚦ, étincelles qui s'envolent |
+| Ancestral | 0,3 % | exclusif (*Goleming*, *Néanderthaling*…) | braise | **Tisonnerre**, un vieux dragon vert-de-gris à cornes de bélier, arrive en vol sur huit lignes, ses runes s'allument, puis il crache un torrent de feu qui s'écrase sur le mot : mur de flammes, lettres chauffées à blanc, braises qui s'envolent. Il repart au-dessus du brasier et le mot refroidit en charbons |
 | Divin | 0,15 % | exclusif (*Alléluiaing*, *Chérubinning*…) | blanc-or | des anneaux de lumière s'ouvrent depuis le centre du mot, ailes °˖✧ |
 | Ultime | 0,07 % | exclusif (*Top1-ing*, *Pouetpouetting*…) | néon cyan/magenta | surcharge néon : un scanner blanc glisse sur le mot, des faisceaux d'énergie l'alimentent, rails d'hyperespace au-dessus et en dessous, flash et onde de choc toutes les 4,6 s |
 | Transcendant | 0,03 % | exclusif (*Lâcher-prise-ing*, *Ommmming*…) | aurore | un rideau d'aurore boréale ondule lentement sur trois lignes au-dessus du mot (vert en bas, violet en haut, étoiles entre les rayons), le mot flotte dans un ruban d'aurore, un anneau de lumière s'ouvre depuis le centre |
@@ -96,13 +96,13 @@ claude --plugin-dir ./claude-skill-Verbs-roulette
 - Quand Claude Code affiche un message à lui (compaction…), le mod le laisse passer.
 - Sur Desktop et VS Code, seul le verbe change, sans couleur ni animation.
 - Si l'option d'animation réduite est activée, l'animation est figée.
-- Les raretés Ultime (3 lignes), Transcendant (4 lignes) et Fable de la Fontaine (9 lignes) prennent plus de place qu'une ligne. Elles sont animées à 25 images par seconde, avec des fondus de couleur 24 bits : un terminal en couleurs vraies (Windows Terminal, CMD récent, iTerm2…) les rend au mieux.
+- Les raretés Ancestral (9 lignes), Ultime (3 lignes), Transcendant (4 lignes) et Fable de la Fontaine (9 lignes) prennent plus de place qu'une ligne. Elles sont animées à 25 images par seconde, avec des fondus de couleur 24 bits : un terminal en couleurs vraies (Windows Terminal, CMD récent, iTerm2…) les rend au mieux.
 
 ## Voir les animations sans attendre le tirage
 
 ```
-node tools/preview.ts               # Ultime, Transcendant et Fable à tour de rôle
-node tools/preview.ts fable         # une seule : ultimate | transcendent | fable
+node tools/preview.ts               # Ancestral, Ultime, Transcendant et Fable à tour de rôle
+node tools/preview.ts fable         # une seule : ancestral | ultimate | transcendent | fable
 node tools/preview.ts verbs         # les verbes animés, l'un après l'autre
 ```
 
@@ -110,7 +110,7 @@ Ctrl+C pour quitter. Il faut Node 23.6 ou plus récent.
 
 ## Personnaliser
 
-Tout se règle dans [`hooks/rarity.ts`](hooks/rarity.ts) (les animations des trois plus hautes raretés sont dans [`hooks/fx.ts`](hooks/fx.ts)) : les taux (`weight`, en centièmes de pourcent, total 10 000), les couleurs, les icônes, le type d'animation et les verbes exclusifs de chaque rareté. Une rareté avec `verbs: []` garde le verbe d'origine de Claude Code.
+Tout se règle dans [`hooks/rarity.ts`](hooks/rarity.ts) (les animations d'Ancestral et des trois plus hautes raretés sont dans [`hooks/fx.ts`](hooks/fx.ts)) : les taux (`weight`, en centièmes de pourcent, total 10 000), les couleurs, les icônes, le type d'animation et les verbes exclusifs de chaque rareté. Une rareté avec `verbs: []` garde le verbe d'origine de Claude Code.
 
 ## Structure
 
@@ -122,11 +122,11 @@ hooks/
   hooks.json         point d'entrée
   register.tsx       tirage à chaque prompt, commande /gacha, prise en main du spinner
   spinner-line.tsx   la ligne animée (module Client)
-  fx.ts              les scènes d'Ultime, Transcendant et Fable, et les animations des verbes
+  fx.ts              les scènes d'Ancestral, Ultime, Transcendant et Fable, et les animations des verbes
   rarity.ts          raretés, taux, couleurs, verbes exclusifs
 types/index.d.ts     contrat d'état du mod
 tests/gacha.test.tsx tests
-tools/preview.ts     aperçu des trois plus hautes raretés dans le terminal
+tools/preview.ts     aperçu des scènes et des verbes animés dans le terminal
 ```
 
 ## Développement

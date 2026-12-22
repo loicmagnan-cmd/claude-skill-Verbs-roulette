@@ -1,19 +1,19 @@
 /**
- * The three top rarities' animations (Ultime, Transcendant, Fable de la
+ * The multi-row scenes (Ancestral, Ultime, Transcendant, Fable de la
  * Fontaine) as plain rows of styled cells, from a time in seconds.
  *
  * Everything moves on continuous time with 24-bit color blends (no frame
- * flipping, no block characters): spinner-line.tsx draws the rows with Text,
+ * flipping): spinner-line.tsx draws the rows with Text,
  * tools/preview.ts with ANSI escapes in a bare terminal. No value imports, so
  * Node can run this file as is.
  */
 
 export type Cell = { ch: string; fg?: string; bg?: string; bold?: boolean; italic?: boolean; dim?: boolean }
 export type Row = Cell[]
-export type TopId = 'ultimate' | 'transcendent' | 'fable'
+export type TopId = 'ancestral' | 'ultimate' | 'transcendent' | 'fable'
 
 export const isTopFx = (id: string): id is TopId =>
-  id === 'ultimate' || id === 'transcendent' || id === 'fable'
+  id === 'ancestral' || id === 'ultimate' || id === 'transcendent' || id === 'fable'
 
 // ---------------------------------------------------------------- color math
 
@@ -86,6 +86,261 @@ const streakLight = (x: number, w: number, t: number, dir: 1 | -1, streaks: Stre
 }
 
 const streakChar = (k: number): string => (k > 0.82 ? '━' : k > 0.5 ? '─' : k > 0.22 ? '╌' : k > 0.06 ? '·' : ' ')
+
+// ---------------------------------------------------------------- Ancestral: Tisonnerre, the old ember wyrm
+
+/**
+ * Tisonnerre is this mod's own dragon: a long verdigris wyrm with ram's horns,
+ * a silver mane and beard, and gold runes along its flank. It is painted in
+ * pixels, two to a cell (▀ and ▄), on PW x PH.
+ */
+const PW = 60
+const PH = 16
+const DRAGON = 11 // seconds, one pass of the dragon
+const BREATH = 2 // when the fire leaves its mouth
+const CRASH = 2.45 // when it hits the line
+const BREATH_END = 5
+const LEAVES_AT = 5.3
+
+type Pixels = (string | null)[][]
+
+const JADE = ['#17443F', '#1F6158', '#2E8B78', '#5DB89C']
+const WYRM: Record<string, string> = {
+  H: '#E9DDBB', // horns
+  h: '#B39F73',
+  G: '#2E8B78', // scales
+  g: '#5DB89C',
+  J: '#1F6158',
+  M: '#DCE6E8', // mane and beard
+  m: '#9FB3BA',
+  T: '#FFFFFF', // teeth
+  E: '#FFD84A', // eye
+  R: '#8A2432', // throat
+}
+const HEAD_SHUT = [
+  '......HHH..',
+  '.....H..hH.',
+  '...ggGH.hM.',
+  '.gggEGGhMMm',
+  'GGGGGGGGMMm',
+  'JJJJJJGGMm.',
+  '..Mm.JJMm..',
+  '.Mm..Mm....',
+]
+const HEAD_OPEN = [
+  '......HHH..',
+  '.....H..hH.',
+  '.ggggGH.hM.',
+  'GGGGEGGhMMm',
+  'GTGTGGGGMMm',
+  '...RRRGGMm.',
+  '.TJTJJJMm..',
+  '..Mm.JJm...',
+  '..M..Mm....',
+]
+
+const HEAT = ['#3B0A05', '#7A2E0E', '#C2410C', '#F97316', '#FBBF24', '#FFF1B0', '#FFFFFF']
+/** The color of a flame at k: 0 is a dying ember, 1 is white-hot. */
+const heatAt = (k: number): string => {
+  const p = clamp01(k) * (HEAT.length - 1)
+  const i = Math.min(HEAT.length - 2, Math.floor(p))
+  return mix(HEAT[i]!, HEAT[i + 1]!, p - i)
+}
+
+/** Smooth noise: `noise` blended between the whole points around (x, y). */
+const flow = (x: number, y: number): number => {
+  const xi = Math.floor(x)
+  const yi = Math.floor(y)
+  const u = ease(x - xi)
+  const v = ease(y - yi)
+  const top = noise(xi, yi) * (1 - u) + noise(xi + 1, yi) * u
+  const low = noise(xi, yi + 1) * (1 - u) + noise(xi + 1, yi + 1) * u
+  return top * (1 - v) + low * v
+}
+
+const plot = (px: Pixels, x: number, y: number, color: string): void => {
+  const xx = Math.round(x)
+  const yy = Math.round(y)
+  if (yy >= 0 && yy < PH && xx >= 0 && xx < PW) px[yy]![xx] = color
+}
+
+/** How hard the line burns at st, `d` columns from where the fire hit it (0..1). */
+const burning = (st: number, d: number): number => {
+  const age = st - CRASH - d / 45 // the blaze runs outward
+  if (age < 0) return 0
+  return ease(age / 0.12) * (st < BREATH_END ? 1 : Math.exp(-(st - BREATH_END) * 0.75))
+}
+
+const drawWyrm = (px: Pixels, st: number, t: number): { mouthX: number; mouthY: number } => {
+  // It glides in from the right, hovers while it burns the line, then flies off over the blaze.
+  const away = Math.max(0, st - LEAVES_AT)
+  const x = 36 + 42 * Math.pow(1 - clamp01(st / 1.5), 2) - 14 * away * away - 6 * away
+  const recoil = st > BREATH && st < BREATH_END ? 1 : 0
+  const y = 5 + Math.sin(t * 2.6) * 0.8 + recoil * 0.5 * Math.sin(t * 31)
+
+  const spine = (i: number) => ({
+    x: x + 4 + i * 1.25,
+    y: y + 1.5 + Math.sin(i * 0.36 - t * 4.2) * Math.min(3.4, i * 0.3),
+  })
+  const N = 30
+
+  // The far wing, then the body, then the near wing.
+  const flap = Math.sin(t * 6.5)
+  const wing = (at: number, reach: number, dark: boolean) => {
+    const root = spine(at)
+    // A swept spar up to the wing tip, then a membrane falling away in a hollow curve.
+    for (let d = 0; d <= 15; d++) {
+      const span = d <= 6 ? (d + 1) / 7 : Math.pow(1 - (d - 6) / 10, 1.7)
+      const tip = -(3.4 + flap * 5) * reach * span
+      const len = Math.abs(tip)
+      for (let k = 0; k <= len; k++) {
+        const bone = d <= 6 ? k > len - 1.4 : Math.abs(k / Math.max(1, Math.abs(tip / span)) - (1.55 - d * 0.1)) < 0.07
+        const c = bone ? JADE[3]! : mix('#5A2F14', '#D08A3C', k / 8)
+        plot(px, root.x + d, root.y + Math.sign(tip) * k, dark ? mix(c, '#0B1F1D', 0.55) : c)
+      }
+    }
+  }
+  wing(5, 0.85, true)
+  for (let i = N; i >= 0; i -= 0.5) {
+    const p = spine(i)
+    const r = 0.3 + 2.1 * Math.pow(1 - i / N, 0.6)
+    for (let dy = -r; dy <= r; dy += 0.5) {
+      const shade = dy < -r * 0.4 ? JADE[3]! : dy < r * 0.45 ? JADE[2]! : JADE[1]!
+      plot(px, p.x, p.y + dy, i % 3 === 0 ? mix(shade, JADE[0]!, 0.35) : shade)
+    }
+    if (i % 3 === 1 && i < N - 4) plot(px, p.x, p.y - r - 1, WYRM.m!) // the crest
+    // Runes light up one after the other, from the tail to the throat, before the breath.
+    if (i % 4 === 2 && i < N - 3) {
+      const charge = st < BREATH ? gauss(i - (1 - st / BREATH) * N, 4) : st < BREATH_END ? 1 : 0.3
+      plot(px, p.x, p.y, mix('#8A5A12', '#FFF1B0', 0.2 + 0.8 * charge * (0.7 + 0.3 * wave(t * 9 + i))))
+    }
+  }
+  wing(4, 1, false)
+
+  const open = st > BREATH - 0.35 && st < BREATH_END + 0.15
+  const head = open ? HEAD_OPEN : HEAD_SHUT
+  head.forEach((line, dy) => Array.from(line).forEach((k, dx) => {
+    const c = WYRM[k]
+    if (c) plot(px, Math.round(x) - 5 + dx, Math.round(y) - 4 + dy, k === 'R' && open ? heatAt(0.55 + 0.4 * wave(t * 20)) : c)
+  }))
+  return { mouthX: Math.round(x) - 4, mouthY: Math.round(y) + 1 }
+}
+
+/** The dragon above the line, eight rows; `hit` is the column its fire crashes on. */
+const dragonScene = (t: number, hit: number): Row[] => {
+  const st = t % DRAGON
+  const px: Pixels = Array.from({ length: PH }, () => Array.from({ length: PW }, () => null))
+  const { mouthX, mouthY } = drawWyrm(px, st, t)
+
+  // The breath: a jet widening from the mouth down to the line, its front falling fast.
+  if (st > BREATH && st < BREATH_END + 0.45) {
+    const front = (st - BREATH) / (CRASH - BREATH)
+    const back = Math.max(0, (st - BREATH_END) / 0.45)
+    const dx = hit - mouthX
+    const dy = PH - mouthY
+    const len = Math.hypot(dx, dy)
+    for (let y = 0; y < PH; y++) {
+      for (let x = 0; x < PW; x++) {
+        const u = ((x - mouthX) * dx + (y - mouthY) * dy) / (len * len)
+        if (u < Math.max(0, back) || u > Math.min(front, 1.1)) continue
+        const off = Math.abs((x - mouthX) * dy - (y - mouthY) * dx) / len
+        const gust = flow(u * 9 - t * 16, off * 0.8 + 3) // licks racing along the jet
+        const half = 0.9 + u * 4.2 + gust * 1.6
+        const k = 1 - off / half
+        if (k > 0.04) plot(px, x, y, heatAt(0.3 + k * 0.75 - (1 - gust) * 0.3 + (front < 1.15 ? 0.2 * u : 0)))
+      }
+    }
+  }
+
+  // The crash: the blaze standing on the line, and a wall of fire thrown up by the shock.
+  const shock = st - CRASH
+  for (let x = 0; x < PW; x++) {
+    const d = Math.abs(x - hit)
+    const b = burning(st, d)
+    if (b < 0.03) continue
+    const wall = shock < 1.4 ? gauss(d - shock * 38, 4) * (1 - shock / 1.4) * 8 : 0
+    const h = b * (0.6 + 8 * flow(x * 0.42, t * 5.5) ** 1.5) * (1 / (1 + d * 0.014)) + wall
+    for (let k = 0; k < h; k++) {
+      plot(px, x, PH - 1 - k, heatAt((1 - k / h) * (0.2 + 0.45 * b) + 0.4 * flow(x * 0.5, k * 0.6 + t * 7) * (0.3 + 0.7 * b)))
+    }
+  }
+
+  // Embers flung up by the crash, then drifting until the next pass.
+  for (let i = 0; i < 34; i++) {
+    const life = 1.1 + noise(i, 61) * 1.7
+    const born = CRASH + noise(i, 62) * 4.5
+    const age = st - born
+    if (age < 0 || age > life) continue
+    const ex = hit + (noise(i, 63) - 0.4) * 62 + Math.sin(age * 3 + i) * 1.5
+    const ey = PH - 2 - age * (5 + noise(i, 64) * 6)
+    const yy = Math.round(ey)
+    const xx = Math.round(ex)
+    if (px[yy]?.[xx] === null) plot(px, xx, yy, heatAt(0.75 * (1 - age / life)))
+  }
+
+  // Two pixels to a cell.
+  const rows: Row[] = Array.from({ length: PH / 2 }, (_, r) =>
+    Array.from({ length: PW }, (_, x): Cell => {
+      const top = px[r * 2]![x]
+      const low = px[r * 2 + 1]![x]
+      if (top && low) return { ch: '▀', fg: top, bg: low }
+      if (top) return { ch: '▀', fg: top }
+      return low ? { ch: '▄', fg: low } : { ch: ' ' }
+    }))
+
+  // Once it is gone, its name smoulders in the smoke.
+  const name = '« Tisonnerre est passé. »'
+  Array.from(name).forEach((ch, i) => {
+    const age = st - 7.8 - i / 22
+    if (age < 0) return
+    const fade = ease((st - (DRAGON - 0.7)) / 0.6)
+    rows[3]![18 + i] = { ch, fg: mix(mix('#3B0A05', '#FBBF24', ease(age / 0.4)), '#3B0A05', fade), italic: true }
+  })
+  return rows
+}
+
+const ancestral = (verb: string, t: number, tail: Cell[], left: Cell[]): Row[] => {
+  const st = t % DRAGON
+  const chars = Array.from(verb)
+  const start = 5 + left.length // the word's first column
+  const hit = start + (chars.length - 1) / 2
+
+  // Coals at rest; white-hot where the fire lands, then slowly cooling.
+  const hot = (x: number) => burning(st, Math.abs(x - hit))
+  const coal = (x: number) => 0.38 + 0.34 * flow(x * 0.9, t * 3.5)
+  const burnt = (ch: string, x: number): Cell => {
+    const b = hot(x)
+    return {
+      ch,
+      fg: heatAt(coal(x) + b * 0.6),
+      bg: b > 0.08 ? mix('#1A0502', heatAt(0.15 + 0.3 * flow(x * 0.6, t * 6)), b) : undefined,
+      bold: true,
+    }
+  }
+  const spark = (x: number): Cell => {
+    const k = noise(x, Math.floor(t * 6))
+    return { ch: ['˙', '·', '•', '*', '˚'][Math.floor(k * 5)]!, fg: heatAt(0.35 + 0.4 * k + 0.25 * hot(x)) }
+  }
+
+  const runes = ['ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ', 'ᚲ', 'ᚷ', 'ᚹ']
+  const end = start + chars.length
+  const badge = text(' ANCESTRAL ').map((c, j) => ({
+    ...c,
+    fg: '#1A0502',
+    bg: heatAt(0.42 + 0.22 * flow(j * 0.6, t * 3) + 0.25 * hot(hit + 12)),
+    bold: true,
+  }))
+  const main: Row = [
+    { ch: runes[Math.floor(t * 6) % runes.length]!, fg: heatAt(0.45 + 0.3 * wave(t * 3)), bold: true },
+    { ch: ' ' }, spark(2), spark(3), { ch: ' ' },
+    ...left,
+    ...chars.map((ch, i) => burnt(ch, start + i)),
+    burnt('…', end),
+    { ch: ' ' }, spark(end + 2), spark(end + 3),
+    ...tail, { ch: ' ' }, ...badge,
+  ]
+  return [...dragonScene(t, hit), main]
+}
 
 // ---------------------------------------------------------------- Ultime: neon overload
 
@@ -515,11 +770,18 @@ const fable = (verb: string, t: number, tail: Cell[]): Row[] => {
 }
 
 /**
- * The rows for one of the top three rarities at time t (seconds); `tail` is
- * the status run that follows the verb, "(12s · thinking · esc to interrupt)".
+ * The rows for one of the scene rarities at time t (seconds); `tail` is the
+ * status run that follows the verb, "(12s · thinking · esc to interrupt)", and
+ * `left` a verb's own cells before it, which only Ancestral draws.
  */
-export const drawTop = (id: TopId, verb: string, t: number, tail: Cell[]): Row[] =>
-  id === 'ultimate' ? ultimate(verb, t, tail) : id === 'transcendent' ? transcendent(verb, t, tail) : fable(verb, t, tail)
+export const drawTop = (id: TopId, verb: string, t: number, tail: Cell[], left: Cell[] = []): Row[] => {
+  switch (id) {
+    case 'ancestral': return ancestral(verb, t, tail, left)
+    case 'ultimate': return ultimate(verb, t, tail)
+    case 'transcendent': return transcendent(verb, t, tail)
+    case 'fable': return fable(verb, t, tail)
+  }
+}
 
 /** One time where every top animation shows itself whole, for reduced motion. */
 export const STILL_T = 3.1
